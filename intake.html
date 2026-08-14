@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Express your need — Northsignal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink: oklch(0.24 0.03 255);
+    --ink-soft: oklch(0.44 0.02 255);
+    --muted: oklch(0.58 0.015 255);
+    --paper: oklch(0.985 0.008 95);
+    --surface: oklch(1 0 0);
+    --surface-2: oklch(0.975 0.008 240);
+    --border: oklch(0.90 0.01 250);
+    --border-strong: oklch(0.82 0.015 250);
+    --accent: oklch(0.55 0.09 200);
+    --accent-ink: oklch(0.38 0.08 200);
+    --accent-soft: oklch(0.95 0.03 200);
+    --warm: oklch(0.80 0.13 75);
+    --warm-ink: oklch(0.52 0.11 65);
+    --good: oklch(0.62 0.12 155);
+    --danger: oklch(0.58 0.16 25);
+    --shadow-sm: 0 1px 2px oklch(0.2 0.03 255 / .06), 0 2px 6px oklch(0.2 0.03 255 / .05);
+    --shadow-md: 0 6px 24px oklch(0.2 0.03 255 / .10), 0 2px 6px oklch(0.2 0.03 255 / .06);
+    --shadow-lg: 0 18px 60px oklch(0.2 0.03 255 / .16);
+    --r: 16px; --r-lg: 24px;
+    --step: cubic-bezier(.22,.61,.36,1);
+  }
+  [data-theme="dark"]{
+    --ink: oklch(0.95 0.01 250); --ink-soft: oklch(0.82 0.01 250); --muted: oklch(0.66 0.015 250);
+    --paper: oklch(0.19 0.02 260); --surface: oklch(0.24 0.02 260); --surface-2: oklch(0.28 0.02 260);
+    --border: oklch(0.34 0.02 260); --border-strong: oklch(0.44 0.02 260);
+    --accent: oklch(0.72 0.10 200); --accent-ink: oklch(0.85 0.08 200); --accent-soft: oklch(0.30 0.05 200);
+    --shadow-md: 0 6px 24px oklch(0 0 0 / .35); --shadow-lg: 0 18px 60px oklch(0 0 0 / .5);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:"Space Grotesk",system-ui,sans-serif; color:var(--ink); line-height:1.5;
+    background:radial-gradient(1200px 700px at 85% -10%, var(--accent-soft), transparent 55%), var(--paper);
+    min-height:100vh; -webkit-font-smoothing:antialiased; display:flex; flex-direction:column;
+  }
+  .top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px clamp(16px,4vw,44px)}
+  .brand{display:flex;align-items:center;gap:12px;font-weight:700;letter-spacing:-.01em}
+  .brand .mark{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:var(--ink);color:var(--paper);font-family:"Fraunces",serif;font-weight:600;font-size:20px;box-shadow:var(--shadow-sm)}
+  .brand small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+  .top .right{display:flex;gap:10px;align-items:center}
+  .icon-btn{width:38px;height:38px;border-radius:11px;border:1px solid var(--border);background:var(--surface);color:var(--ink-soft);cursor:pointer;display:grid;place-items:center;font-size:16px}
+  .icon-btn:hover{border-color:var(--border-strong)}
+  .backlink{font-size:13.5px;color:var(--muted);text-decoration:none;display:inline-flex;gap:6px;align-items:center}
+  .backlink:hover{color:var(--ink)}
+
+  main{flex:1;display:flex;flex-direction:column;align-items:center;padding:0 clamp(16px,4vw,44px) 48px;width:100%}
+  .head{text-align:center;max-width:60ch;margin:8px auto 30px}
+  .eyebrow{font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-ink);font-weight:600;margin:0 0 12px}
+  h1{font-family:"Fraunces",serif;font-weight:500;letter-spacing:-.015em;line-height:1.05;font-size:clamp(30px,5.2vw,52px);margin:0}
+  .head p{color:var(--ink-soft);font-size:clamp(15.5px,1.6vw,18px);margin:16px auto 0;max-width:52ch}
+
+  /* THE BIG WINDOW */
+  .bigwin{
+    width:min(1080px,100%); background:var(--surface); border:1px solid var(--border);
+    border-radius:var(--r-lg); box-shadow:var(--shadow-lg); overflow:hidden; display:flex; flex-direction:column;
+  }
+  .winbar{display:flex;align-items:center;gap:10px;padding:14px 20px;border-bottom:1px solid var(--border);background:var(--surface-2)}
+  .winbar .dots{display:flex;gap:7px}
+  .winbar .dots i{width:11px;height:11px;border-radius:50%;display:block}
+  .winbar .dots i:nth-child(1){background:oklch(0.72 0.17 25)}
+  .winbar .dots i:nth-child(2){background:oklch(0.83 0.15 85)}
+  .winbar .dots i:nth-child(3){background:oklch(0.75 0.15 145)}
+  .winbar .title{font-size:13px;color:var(--muted);font-weight:500}
+  .winbar .live{margin-left:auto;font-size:12px;color:var(--good);display:flex;align-items:center;gap:7px;font-weight:600}
+  .winbar .live i{width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 0 0 var(--good);animation:pulse 2s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 oklch(0.62 0.12 155 / .5)}70%{box-shadow:0 0 0 8px oklch(0.62 0.12 155 / 0)}100%{box-shadow:0 0 0 0 oklch(0.62 0.12 155 / 0)}}
+
+  .winbody{display:grid;grid-template-columns:1.05fr .95fr;gap:0;min-height:440px}
+  @media (max-width:860px){ .winbody{grid-template-columns:1fr} }
+
+  /* ---- Drag & drop zone ---- */
+  .dropcol{padding:26px;border-right:1px solid var(--border);display:flex;flex-direction:column}
+  @media (max-width:860px){ .dropcol{border-right:0;border-bottom:1px solid var(--border)} }
+  .colhead{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+  .colhead .ci{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent-ink);font-size:17px}
+  .colhead h3{margin:0;font-size:15.5px;font-weight:600}
+  .colhead p{margin:1px 0 0;font-size:12.5px;color:var(--muted)}
+
+  .dropzone{
+    flex:1;border:2px dashed var(--border-strong);border-radius:var(--r);background:var(--surface-2);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+    padding:30px 22px;cursor:pointer;transition:.2s var(--step);min-height:220px;position:relative;
+  }
+  .dropzone:hover{border-color:var(--accent);background:var(--accent-soft)}
+  .dropzone.drag{border-color:var(--accent);background:var(--accent-soft);transform:scale(1.01)}
+  .dropzone .dz-ico{font-size:44px;line-height:1;margin-bottom:14px;transition:.2s var(--step)}
+  .dropzone.drag .dz-ico{transform:translateY(-4px) scale(1.08)}
+  .dropzone .dz-t{font-weight:600;font-size:16px}
+  .dropzone .dz-s{color:var(--muted);font-size:13px;margin-top:6px;max-width:34ch}
+  .dropzone .dz-btn{margin-top:16px;font:inherit;font-weight:600;font-size:14px;color:var(--accent-ink);background:var(--surface);border:1px solid var(--border-strong);padding:9px 16px;border-radius:10px;cursor:pointer}
+  .dropzone .dz-btn:hover{border-color:var(--accent)}
+  .files{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+  .files li{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:11px;padding:10px 12px;animation:pop .3s var(--step)}
+  @keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .files .fi{width:32px;height:32px;border-radius:8px;background:var(--accent-soft);color:var(--accent-ink);display:grid;place-items:center;font-size:15px;flex:none}
+  .files .fmeta{flex:1;min-width:0}
+  .files .fname{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .files .fsize{font-size:11.5px;color:var(--muted)}
+  .files .fx{border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:16px;padding:4px;border-radius:6px}
+  .files .fx:hover{color:var(--danger);background:var(--surface-2)}
+
+  /* ---- Speech zone ---- */
+  .speechcol{padding:26px;display:flex;flex-direction:column}
+  .micwrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:18px}
+  .micbtn{
+    width:118px;height:118px;border-radius:50%;border:0;cursor:pointer;position:relative;
+    background:var(--accent);color:#fff;font-size:42px;display:grid;place-items:center;
+    box-shadow:var(--shadow-md);transition:.2s var(--step);
+  }
+  .micbtn:hover{filter:brightness(1.05);transform:translateY(-2px)}
+  .micbtn.rec{background:var(--danger);animation:rec 1.4s infinite}
+  @keyframes rec{0%{box-shadow:0 0 0 0 oklch(0.58 0.16 25 / .5)}70%{box-shadow:0 0 0 22px oklch(0.58 0.16 25 / 0)}100%{box-shadow:0 0 0 0 oklch(0.58 0.16 25 / 0)}}
+  .rings{position:absolute;inset:-14px;border-radius:50%;pointer-events:none}
+  .waves{display:flex;align-items:center;gap:4px;height:34px}
+  .waves i{width:4px;background:var(--accent);border-radius:3px;height:8px;transition:height .12s ease}
+  .mic-state{font-weight:600;font-size:15px}
+  .mic-hint{color:var(--muted);font-size:12.5px;margin-top:-8px}
+  .transcript{
+    margin-top:18px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r);
+    padding:14px 16px;min-height:96px;font-size:14.5px;color:var(--ink);line-height:1.55;overflow:auto;max-height:150px;
+  }
+  .transcript .ph{color:var(--muted)}
+  .transcript .interim{color:var(--muted)}
+  .unsupported{font-size:12px;color:var(--warm-ink);background:oklch(0.96 0.04 80);border:1px solid oklch(0.85 0.09 80);padding:8px 12px;border-radius:9px;margin-top:12px;display:none}
+
+  .winfoot{display:flex;align-items:center;gap:14px;padding:18px 22px;border-top:1px solid var(--border);background:var(--surface-2)}
+  .winfoot .note{font-size:12.5px;color:var(--muted);display:flex;gap:8px;align-items:center}
+  .winfoot .spacer{flex:1}
+  .btn{font:inherit;font-weight:600;font-size:15px;cursor:pointer;border-radius:12px;padding:13px 24px;border:1px solid transparent;transition:.18s var(--step);display:inline-flex;align-items:center;gap:9px}
+  .btn.primary{background:var(--accent);color:#fff}
+  .btn.primary:hover{filter:brightness(1.05);transform:translateY(-1px);box-shadow:var(--shadow-md)}
+  .btn.ghost{background:transparent;color:var(--ink-soft);border:1px solid var(--border-strong)}
+  .btn.ghost:hover{border-color:var(--ink);color:var(--ink)}
+
+  .demo-tag{display:inline-flex;gap:7px;align-items:center;font-size:11.5px;font-weight:600;color:var(--warm-ink);background:oklch(0.96 0.04 80);border:1px solid oklch(0.88 0.07 80);padding:5px 11px;border-radius:999px;margin-top:22px}
+</style>
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><div class="mark">N</div><div>Northsignal <small>Express your need</small></div></div>
+    <div class="right">
+      <a class="backlink" href="./index.html">← Full portal</a>
+      <button class="icon-btn" id="themeBtn" title="Toggle theme" aria-label="Toggle theme">◐</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="head">
+      <p class="eyebrow">Fast intake</p>
+      <h1>Just tell us. Or drop the doc.</h1>
+      <p>Speak your need out loud, or drag in an RFP, spec, or job description. We'll take it from there — no forms to fight with.</p>
+    </div>
+
+    <section class="bigwin" id="bigwin">
+      <div class="winbar">
+        <span class="dots"><i></i><i></i><i></i></span>
+        <span class="title">competence-intake — Northsignal</span>
+        <span class="live"><i></i> Ready</span>
+      </div>
+
+      <div class="winbody">
+        <!-- Drag & drop -->
+        <div class="dropcol">
+          <div class="colhead">
+            <span class="ci">📎</span>
+            <div><h3>Drop your documents</h3><p>RFPs, specs, JDs — PDF, DOCX, TXT, images</p></div>
+          </div>
+          <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload documents">
+            <div class="dz-ico">📄</div>
+            <div class="dz-t">Drag &amp; drop files here</div>
+            <div class="dz-s">or click to browse. We'll read them so you don't have to summarise.</div>
+            <button class="dz-btn" type="button" id="browseBtn">Choose files</button>
+            <input type="file" id="fileInput" multiple hidden accept=".pdf,.doc,.docx,.txt,.md,.png,.jpg,.jpeg,.rtf,.odt">
+          </div>
+          <ul class="files" id="fileList" aria-live="polite"></ul>
+        </div>
+
+        <!-- Speech -->
+        <div class="speechcol">
+          <div class="colhead">
+            <span class="ci">🎙️</span>
+            <div><h3>Or say it out loud</h3><p>Tap the mic and describe what you need</p></div>
+          </div>
+          <div class="micwrap">
+            <button class="micbtn" id="micBtn" aria-label="Start voice input">🎙️</button>
+            <div class="waves" id="waves" aria-hidden="true"></div>
+            <div>
+              <div class="mic-state" id="micState">Tap to speak</div>
+              <div class="mic-hint" id="micHint">Your browser transcribes locally as you talk</div>
+            </div>
+          </div>
+          <div class="transcript" id="transcript"><span class="ph">Your words will appear here…</span></div>
+          <div class="unsupported" id="unsupported">⚠️ Live speech isn't supported in this browser — try Chrome or Edge. You can still type or drop a document.</div>
+        </div>
+      </div>
+
+      <div class="winfoot">
+        <span class="note">🔒 Nothing is sent until you hit submit.</span>
+        <span class="spacer"></span>
+        <button class="btn ghost" id="clearBtn">Clear</button>
+        <button class="btn primary" id="submitBtn">Send to Northsignal →</button>
+      </div>
+    </section>
+
+    <span class="demo-tag">✦ Visual preview — front-end only; document parsing &amp; submit wire up next</span>
+  </main>
+
+<script>
+(function(){
+  "use strict";
+  const $=s=>document.querySelector(s);
+
+  // theme
+  function setTheme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem("ns-theme",t)}catch(e){}}
+  $("#themeBtn").addEventListener("click",()=>setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark"));
+  try{const t=localStorage.getItem("ns-theme");if(t)setTheme(t)}catch(e){}
+
+  // ---------- Drag & drop ----------
+  const dz=$("#dropzone"), input=$("#fileInput"), list=$("#fileList");
+  let files=[];
+  const ICONS={pdf:"📕",doc:"📘",docx:"📘",txt:"📄",md:"📄",png:"🖼️",jpg:"🖼️",jpeg:"🖼️",rtf:"📄",odt:"📘"};
+  function fmtSize(b){ if(b<1024)return b+" B"; if(b<1048576)return (b/1024).toFixed(1)+" KB"; return (b/1048576).toFixed(1)+" MB"; }
+  function ext(n){ const m=n.split(".").pop().toLowerCase(); return m; }
+  function render(){
+    list.innerHTML="";
+    files.forEach((f,i)=>{
+      const li=document.createElement("li");
+      li.innerHTML=`<span class="fi">${ICONS[ext(f.name)]||"📄"}</span>
+        <span class="fmeta"><div class="fname">${f.name.replace(/</g,"&lt;")}</div><div class="fsize">${fmtSize(f.size)}</div></span>
+        <button class="fx" title="Remove" data-i="${i}">✕</button>`;
+      list.appendChild(li);
+    });
+  }
+  function add(fl){ for(const f of fl) files.push(f); render(); }
+  ["dragenter","dragover"].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add("drag")}));
+  ["dragleave","drop"].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove("drag")}));
+  dz.addEventListener("drop",e=>{ if(e.dataTransfer&&e.dataTransfer.files) add(e.dataTransfer.files); });
+  dz.addEventListener("click",()=>input.click());
+  dz.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){e.preventDefault();input.click();} });
+  $("#browseBtn").addEventListener("click",e=>{e.stopPropagation();input.click();});
+  input.addEventListener("change",()=>add(input.files));
+  list.addEventListener("click",e=>{ const b=e.target.closest(".fx"); if(!b)return; files.splice(+b.dataset.i,1); render(); });
+
+  // ---------- Speech (Web Speech API) ----------
+  const micBtn=$("#micBtn"), micState=$("#micState"), micHint=$("#micHint"), tr=$("#transcript"), waves=$("#waves");
+  // build wave bars
+  for(let i=0;i<9;i++){ const b=document.createElement("i"); waves.appendChild(b); }
+  const bars=waves.querySelectorAll("i");
+  let waveTimer=null;
+  function animateWaves(on){
+    if(on){ waveTimer=setInterval(()=>bars.forEach(b=>b.style.height=(8+Math.random()*26)+"px"),110); }
+    else{ clearInterval(waveTimer); bars.forEach(b=>b.style.height="8px"); }
+  }
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  let rec=null, finalText="", listening=false;
+  if(!SR){ $("#unsupported").style.display="block"; }
+  else{
+    rec=new SR(); rec.continuous=true; rec.interimResults=true; rec.lang="en-US";
+    rec.onresult=e=>{
+      let interim="";
+      for(let i=e.resultIndex;i<e.results.length;i++){
+        const t=e.results[i][0].transcript;
+        if(e.results[i].isFinal) finalText+=t+" "; else interim+=t;
+      }
+      tr.innerHTML = (finalText?`<span>${finalText.replace(/</g,"&lt;")}</span>`:"") +
+                     (interim?`<span class="interim">${interim.replace(/</g,"&lt;")}</span>`:"") ||
+                     '<span class="ph">Your words will appear here…</span>';
+    };
+    rec.onend=()=>{ if(listening){ try{rec.start()}catch(e){} } };
+    rec.onerror=e=>{ if(e.error==="not-allowed"||e.error==="service-not-allowed"){ stop(); micState.textContent="Mic blocked"; micHint.textContent="Allow microphone access to dictate."; } };
+  }
+  function start(){
+    if(!rec) return;
+    try{ rec.start(); }catch(e){}
+    listening=true; micBtn.classList.add("rec"); micBtn.textContent="⏹";
+    micState.textContent="Listening…"; micHint.textContent="Tap again to stop"; animateWaves(true);
+    if(tr.querySelector(".ph")) tr.innerHTML='<span class="interim">…</span>';
+  }
+  function stop(){
+    listening=false; if(rec){ try{rec.stop()}catch(e){} }
+    micBtn.classList.remove("rec"); micBtn.textContent="🎙️";
+    micState.textContent="Tap to speak"; micHint.textContent="Your browser transcribes locally as you talk"; animateWaves(false);
+    if(!finalText) tr.innerHTML='<span class="ph">Your words will appear here…</span>';
+  }
+  micBtn.addEventListener("click",()=>{ if(!SR){ $("#unsupported").style.display="block"; return;} listening?stop():start(); });
+
+  // ---------- Footer actions ----------
+  $("#clearBtn").addEventListener("click",()=>{
+    files=[]; render(); finalText=""; stop(); tr.innerHTML='<span class="ph">Your words will appear here…</span>';
+  });
+  $("#submitBtn").addEventListener("click",()=>{
+    stop();
+    const payload={ files:files.map(f=>({name:f.name,size:f.size,type:f.type})), transcript:finalText.trim() };
+    console.info("[intake] would submit:",payload);
+    const btn=$("#submitBtn"); const label=btn.textContent;
+    btn.textContent="✓ Captured — thank you!"; btn.disabled=true;
+    setTimeout(()=>{ btn.textContent=label; btn.disabled=false; },2200);
+  });
+})();
+</script>
+</body>
+</html>
