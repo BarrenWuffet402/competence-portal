@@ -1,0 +1,720 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tell us what you're building — Competence Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink: oklch(0.24 0.03 255);
+    --ink-soft: oklch(0.44 0.02 255);
+    --muted: oklch(0.58 0.015 255);
+    --paper: oklch(0.985 0.008 95);
+    --surface: oklch(1 0 0);
+    --surface-2: oklch(0.975 0.008 240);
+    --border: oklch(0.90 0.01 250);
+    --border-strong: oklch(0.82 0.015 250);
+    --accent: oklch(0.55 0.09 200);
+    --accent-ink: oklch(0.38 0.08 200);
+    --accent-soft: oklch(0.95 0.03 200);
+    --warm: oklch(0.80 0.13 75);
+    --warm-ink: oklch(0.52 0.11 65);
+    --warm-soft: oklch(0.96 0.04 80);
+    --good: oklch(0.62 0.12 155);
+    --shadow-sm: 0 1px 2px oklch(0.2 0.03 255 / .06), 0 2px 6px oklch(0.2 0.03 255 / .05);
+    --shadow-md: 0 6px 24px oklch(0.2 0.03 255 / .10), 0 2px 6px oklch(0.2 0.03 255 / .06);
+    --shadow-lg: 0 18px 60px oklch(0.2 0.03 255 / .16);
+    --r: 14px;
+    --r-lg: 22px;
+    --maxw: 1180px;
+    --step: cubic-bezier(.22,.61,.36,1);
+  }
+  [data-theme="dark"]{
+    --ink: oklch(0.95 0.01 250);
+    --ink-soft: oklch(0.82 0.01 250);
+    --muted: oklch(0.66 0.015 250);
+    --paper: oklch(0.19 0.02 260);
+    --surface: oklch(0.24 0.02 260);
+    --surface-2: oklch(0.27 0.02 260);
+    --border: oklch(0.34 0.02 260);
+    --border-strong: oklch(0.42 0.02 260);
+    --accent: oklch(0.72 0.10 200);
+    --accent-ink: oklch(0.85 0.08 200);
+    --accent-soft: oklch(0.30 0.05 200);
+    --warm-soft: oklch(0.32 0.05 75);
+    --shadow-md: 0 6px 24px oklch(0 0 0 / .35);
+    --shadow-lg: 0 18px 60px oklch(0 0 0 / .5);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Space Grotesk", system-ui, sans-serif;
+    background:
+      radial-gradient(1200px 600px at 90% -10%, var(--accent-soft), transparent 55%),
+      var(--paper);
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    line-height:1.5;
+    min-height:100vh;
+  }
+  a{color:var(--accent-ink)}
+  .wrap{max-width:var(--maxw); margin:0 auto; padding:22px clamp(16px,4vw,40px) 64px}
+
+  header.top{display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:28px}
+  .brand{display:flex; align-items:center; gap:12px; font-weight:700; letter-spacing:-.01em}
+  .brand .mark{
+    width:38px;height:38px;border-radius:11px;display:grid;place-items:center;
+    background:var(--ink); color:var(--paper); font-family:"Fraunces",serif; font-weight:600; font-size:20px;
+    box-shadow:var(--shadow-sm);
+  }
+  .brand small{display:block; font-weight:500; color:var(--muted); font-size:12px; letter-spacing:.02em}
+  .top-actions{display:flex; align-items:center; gap:10px}
+  .pill{
+    display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:500;color:var(--ink-soft);
+    background:var(--surface); border:1px solid var(--border); padding:7px 12px; border-radius:999px;
+  }
+  .pill .dot{width:7px;height:7px;border-radius:50%;background:var(--good)}
+  .icon-btn{
+    width:38px;height:38px;border-radius:11px;border:1px solid var(--border);background:var(--surface);
+    color:var(--ink-soft); cursor:pointer; display:grid;place-items:center; font-size:16px;
+  }
+  .icon-btn:hover{border-color:var(--border-strong)}
+
+  .stage{display:grid; grid-template-columns: 1.55fr .95fr; gap:26px; align-items:start}
+  @media (max-width:920px){ .stage{grid-template-columns:1fr} }
+
+  .card{
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--r-lg);
+    box-shadow:var(--shadow-md);
+  }
+  .panel{padding:clamp(22px,3.4vw,40px)}
+
+  .progress{display:flex; align-items:center; gap:10px; margin-bottom:26px; flex-wrap:wrap}
+  .steps{display:flex; align-items:center; gap:6px}
+  .snode{display:flex;align-items:center;gap:6px}
+  .sdot{
+    width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12.5px;font-weight:600;
+    background:var(--surface-2); color:var(--muted); border:1px solid var(--border); transition:.35s var(--step);
+  }
+  .snode[data-on="1"] .sdot{background:var(--accent); color:#fff; border-color:transparent}
+  .snode[data-done="1"] .sdot{background:var(--ink); color:var(--paper); border-color:transparent}
+  .sbar{width:22px;height:2px;border-radius:2px;background:var(--border)}
+  @media (max-width:560px){ .slabel-lg{display:none} .sbar{width:12px} }
+  .progress .count{margin-left:auto; font-size:12.5px; color:var(--muted); font-weight:500}
+
+  .slides{position:relative}
+  .slide{display:none; animation:fade .45s var(--step)}
+  .slide.active{display:block}
+  @keyframes fade{from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:none}}
+  @media (prefers-reduced-motion: reduce){ .slide.active{animation:none} }
+
+  .eyebrow{font-size:12.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--accent-ink); font-weight:600; margin:0 0 12px}
+  h1,h2{font-family:"Fraunces",serif; font-weight:500; letter-spacing:-.015em; line-height:1.06; margin:0}
+  h1{font-size:clamp(30px,5vw,46px)}
+  h2{font-size:clamp(23px,3.4vw,30px)}
+  .lead{font-size:clamp(15.5px,1.5vw,17.5px); color:var(--ink-soft); max-width:46ch; margin:16px 0 0}
+  .qhint{color:var(--muted); font-size:14px; margin:6px 0 22px}
+
+  .value{display:grid; gap:14px; margin:30px 0 34px}
+  .vrow{display:flex; gap:14px; align-items:flex-start}
+  .vrow .vi{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent-ink);font-size:17px}
+  .vrow b{font-weight:600}
+  .vrow p{margin:2px 0 0; color:var(--ink-soft); font-size:14.5px}
+  .reassure{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:13px;margin-top:2px}
+
+  .chipgrid{display:flex; flex-wrap:wrap; gap:10px; margin:6px 0 4px}
+  .chip{
+    border:1px solid var(--border-strong); background:var(--surface); color:var(--ink);
+    padding:10px 15px; border-radius:999px; font:inherit; font-size:14.5px; cursor:pointer;
+    display:inline-flex; align-items:center; gap:9px; transition:.18s var(--step); min-height:44px;
+  }
+  .chip .ce{font-size:16px}
+  .chip:hover{border-color:var(--accent); transform:translateY(-1px)}
+  .chip[aria-pressed="true"]{background:var(--ink); color:var(--paper); border-color:transparent}
+  .chip[aria-pressed="true"] .ck{opacity:1; transform:none}
+  .chip .ck{opacity:0; transform:scale(.6); transition:.18s var(--step); font-size:12px}
+
+  .grp{margin:22px 0}
+  .grp > label.h{display:block; font-weight:600; font-size:14.5px; margin:0 0 4px}
+  .grp .sub{color:var(--muted); font-size:13px; margin:0 0 12px}
+
+  .field{display:grid; gap:7px; margin-bottom:16px}
+  .field label{font-weight:600; font-size:14px}
+  .field input, .field textarea{
+    font:inherit; color:var(--ink); background:var(--surface-2);
+    border:1px solid var(--border-strong); border-radius:12px; padding:13px 15px; width:100%;
+  }
+  .field textarea{min-height:92px; resize:vertical}
+  .field input:focus, .field textarea:focus{outline:2px solid var(--accent); outline-offset:1px; border-color:transparent}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:14px}
+  @media (max-width:560px){ .grid2{grid-template-columns:1fr} }
+
+  .nav{display:flex; align-items:center; gap:12px; margin-top:30px; padding-top:22px; border-top:1px solid var(--border)}
+  .btn{
+    font:inherit; font-weight:600; font-size:15px; cursor:pointer; border-radius:12px; padding:13px 22px;
+    border:1px solid transparent; min-height:48px; transition:.18s var(--step); display:inline-flex;align-items:center;gap:9px;
+  }
+  .btn.primary{background:var(--accent); color:#fff}
+  .btn.primary:hover{filter:brightness(1.05); transform:translateY(-1px); box-shadow:var(--shadow-md)}
+  .btn.ghost{background:transparent; color:var(--ink-soft); border-color:var(--border-strong)}
+  .btn.ghost:hover{border-color:var(--ink); color:var(--ink)}
+  .btn.big{font-size:16px; padding:15px 26px}
+  .btn:disabled{opacity:.45; cursor:not-allowed}
+  .nav .spacer{flex:1}
+
+  aside.live{position:sticky; top:20px}
+  .live .head{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:4px}
+  .live .head h3{margin:0; font-family:"Space Grotesk"; font-size:14px; text-transform:uppercase; letter-spacing:.1em; color:var(--muted); font-weight:600}
+  .live .badge{font-size:11px; font-weight:600; color:var(--warm-ink); background:var(--warm-soft); padding:4px 9px; border-radius:999px}
+  .bignum{font-family:"Fraunces",serif; font-size:60px; line-height:1; letter-spacing:-.02em; margin:12px 0 2px; transition:.3s var(--step)}
+  .bignum .u{font-family:"Space Grotesk"; font-size:16px; color:var(--muted); font-weight:500; margin-left:8px}
+  .live .sub{color:var(--ink-soft); font-size:14px; margin:0 0 18px}
+  .stat{display:flex; align-items:center; justify-content:space-between; padding:13px 0; border-top:1px solid var(--border)}
+  .stat .k{color:var(--muted); font-size:13.5px; display:flex; align-items:center; gap:8px}
+  .stat .v{font-weight:600; font-size:14.5px; text-align:right}
+  .bar{height:7px; border-radius:5px; background:var(--surface-2); overflow:hidden; margin-top:8px}
+  .bar > i{display:block; height:100%; background:linear-gradient(90deg, var(--accent), var(--warm)); width:0; transition:.5s var(--step)}
+  .live .foot{margin-top:16px; font-size:12px; color:var(--muted); display:flex; gap:8px; align-items:flex-start}
+  .empty-live{color:var(--muted); font-size:14px; padding:18px 0 4px}
+  .avatars{display:flex; margin-top:4px}
+  .avatars .a{width:30px;height:30px;border-radius:50%; border:2px solid var(--surface); margin-left:-8px; display:grid;place-items:center; font-size:11px; font-weight:600; color:#fff}
+  .avatars .a:first-child{margin-left:0}
+
+  .success-head{display:flex; align-items:center; gap:16px; margin-bottom:6px}
+  .tick{width:52px;height:52px;border-radius:50%; background:var(--good); color:#fff; display:grid;place-items:center; font-size:26px; flex:none; box-shadow:var(--shadow-md)}
+  .brief{background:var(--surface-2); border:1px solid var(--border); border-radius:var(--r); padding:20px 22px; margin:22px 0}
+  .brief h4{margin:0 0 14px; font-size:13px; text-transform:uppercase; letter-spacing:.1em; color:var(--muted)}
+  .brief .row{display:flex; gap:12px; padding:9px 0; border-top:1px dashed var(--border); font-size:14.5px}
+  .brief .row:first-of-type{border-top:0}
+  .brief .row .bk{color:var(--muted); flex:none; width:130px}
+  .brief .row .bv{font-weight:500}
+  .tags{display:flex;flex-wrap:wrap;gap:7px}
+  .tag{background:var(--accent-soft); color:var(--accent-ink); font-size:12.5px; font-weight:600; padding:4px 10px; border-radius:999px}
+
+  .tweaks{position:fixed; right:16px; bottom:16px; z-index:40}
+  .tweaks .tbtn{border:1px solid var(--border); background:var(--surface); box-shadow:var(--shadow-md); border-radius:12px; padding:9px 13px; font:inherit; font-size:12.5px; font-weight:600; color:var(--ink-soft); cursor:pointer; display:flex; gap:8px; align-items:center}
+  .tweaks .tmenu{position:absolute; right:0; bottom:52px; width:220px; background:var(--surface); border:1px solid var(--border); border-radius:14px; box-shadow:var(--shadow-lg); padding:14px; display:none}
+  .tweaks.open .tmenu{display:block}
+  .tweaks .tr{display:flex;align-items:center;justify-content:space-between; margin:10px 0; font-size:13px}
+  .tweaks .swatches{display:flex; gap:8px}
+  .tweaks .sw{width:22px;height:22px;border-radius:50%; cursor:pointer; border:2px solid transparent}
+  .tweaks .sw[aria-pressed="true"]{border-color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="mark">N</div>
+      <div>Northsignal <small>IT Competence Partner</small></div>
+    </div>
+    <div class="top-actions">
+      <span class="pill"><span class="dot"></span> No obligation · 2 min</span>
+      <button class="icon-btn" id="themeBtn" title="Toggle theme" aria-label="Toggle theme">◐</button>
+    </div>
+  </header>
+
+  <div class="progress">
+    <div class="steps" id="steps"></div>
+    <span class="count" id="stepCount"></span>
+  </div>
+
+  <div class="stage">
+    <main class="card panel">
+      <div class="slides" id="slides">
+
+        <section class="slide active" data-slide="0">
+          <p class="eyebrow">Competence Portal</p>
+          <h1>Tell us what you're building.<br>See who can build it — instantly.</h1>
+          <p class="lead">Spend two minutes describing the IT competence you need. In return you get a live read on available talent and a shareable brief you can take back to your team.</p>
+          <div class="value">
+            <div class="vrow"><span class="vi">⚡</span><div><b>Instant talent signal</b><p>As you choose skills, see how many vetted consultants match, how fast they can start, and an indicative rate band.</p></div></div>
+            <div class="vrow"><span class="vi">📄</span><div><b>A brief you can actually use</b><p>Download a clean one-pager of your need to circulate internally — even if you're only exploring.</p></div></div>
+            <div class="vrow"><span class="vi">🤝</span><div><b>One human follow-up</b><p>A real consultant partner reviews it and replies with a shortlist. No call centre, no spam.</p></div></div>
+          </div>
+          <div class="nav" style="border-top:0; padding-top:0; margin-top:8px">
+            <button class="btn primary big" data-go="1">Start — it's quick →</button>
+            <span class="reassure">🔒 Your details stay private until you choose to share them.</span>
+          </div>
+        </section>
+
+        <section class="slide" data-slide="1">
+          <p class="eyebrow">Step 1 · The need</p>
+          <h2>Which competences are you looking for?</h2>
+          <p class="qhint">Pick everything that's relevant. The match panel updates as you go.</p>
+          <div class="chipgrid" id="skillChips"></div>
+        </section>
+
+        <section class="slide" data-slide="2">
+          <p class="eyebrow">Step 2 · The shape</p>
+          <h2>What does the engagement look like?</h2>
+          <p class="qhint">Rough is fine — this just sharpens the match.</p>
+          <div class="grp">
+            <label class="h">Seniority</label>
+            <p class="sub">Where should the centre of gravity sit?</p>
+            <div class="chipgrid" id="seniorityChips" data-single="1"></div>
+          </div>
+          <div class="grp">
+            <label class="h">How do you want to engage?</label>
+            <div class="chipgrid" id="engageChips" data-single="1"></div>
+          </div>
+          <div class="grp">
+            <label class="h">Team size</label>
+            <p class="sub" id="sizeLabel">1 person</p>
+            <input type="range" id="sizeRange" min="1" max="12" value="1" style="width:100%; accent-color:var(--accent)">
+          </div>
+        </section>
+
+        <section class="slide" data-slide="3">
+          <p class="eyebrow">Step 3 · The when</p>
+          <h2>Timing &amp; ways of working</h2>
+          <div class="grp">
+            <label class="h">When would you like to start?</label>
+            <div class="chipgrid" id="timingChips" data-single="1"></div>
+          </div>
+          <div class="grp">
+            <label class="h">Working mode</label>
+            <div class="chipgrid" id="modeChips" data-single="1"></div>
+          </div>
+          <div class="field">
+            <label for="ctx">Anything else we should know? <span style="color:var(--muted);font-weight:400">(optional)</span></label>
+            <textarea id="ctx" placeholder="e.g. Modernising a payments monolith to event-driven services; regulated fintech; team is remote-first across CET."></textarea>
+          </div>
+        </section>
+
+        <section class="slide" data-slide="4">
+          <p class="eyebrow">Step 4 · Send the brief</p>
+          <h2>Where should we send your brief &amp; shortlist?</h2>
+          <p class="qhint">You'll get your Competence Brief immediately. A partner replies within one business day.</p>
+          <div class="grid2">
+            <div class="field"><label for="fname">Your name</label><input id="fname" autocomplete="name" placeholder="Alex Berg"></div>
+            <div class="field"><label for="fcompany">Company</label><input id="fcompany" autocomplete="organization" placeholder="Company AB"></div>
+          </div>
+          <div class="grid2">
+            <div class="field"><label for="femail">Work email</label><input id="femail" type="email" autocomplete="email" placeholder="alex@company.com"></div>
+            <div class="field"><label for="fphone">Phone <span style="color:var(--muted);font-weight:400">(optional)</span></label><input id="fphone" autocomplete="tel" placeholder="+46 …"></div>
+          </div>
+          <p class="reassure" style="margin-top:2px">🔒 One relevant follow-up. No lists, no spam. Unsubscribe any time.</p>
+        </section>
+
+        <section class="slide" data-slide="5">
+          <div class="success-head">
+            <div class="tick">✓</div>
+            <div><p class="eyebrow" style="margin:0">Received</p><h2>Thanks — your brief is ready.</h2></div>
+          </div>
+          <p class="lead" style="max-width:52ch">We've logged your need and a consultant partner is reviewing it now. Here's the brief — download it, or share this portal with a colleague.</p>
+          <div class="brief" id="briefCard"></div>
+          <div class="nav" style="border-top:0; padding-top:0">
+            <button class="btn primary" id="dlBtn">↓ Download brief</button>
+            <button class="btn ghost" id="shareBtn">⧉ Copy portal link</button>
+            <button class="btn ghost" id="restartBtn">Start another</button>
+          </div>
+        </section>
+
+      </div>
+
+      <div class="nav" id="mainNav">
+        <button class="btn ghost" id="backBtn">← Back</button>
+        <span class="spacer"></span>
+        <button class="btn ghost" id="skipBtn">Skip</button>
+        <button class="btn primary" id="nextBtn">Continue →</button>
+      </div>
+    </main>
+
+    <aside class="live">
+      <div class="card panel">
+        <div class="head">
+          <h3>Live talent match</h3>
+          <span class="badge">Indicative</span>
+        </div>
+        <div id="liveBody">
+          <div class="empty-live">Pick a competence to see who's available →</div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="tweaks" id="tweaks">
+  <div class="tmenu">
+    <div style="font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:6px">Preview brand fit</div>
+    <div class="tr"><span>Accent</span>
+      <div class="swatches" id="swatches">
+        <span class="sw" data-a="200" style="background:oklch(0.55 0.09 200)" aria-pressed="true"></span>
+        <span class="sw" data-a="265" style="background:oklch(0.52 0.14 265)"></span>
+        <span class="sw" data-a="150" style="background:oklch(0.55 0.12 150)"></span>
+        <span class="sw" data-a="20" style="background:oklch(0.58 0.16 20)"></span>
+        <span class="sw" data-a="300" style="background:oklch(0.52 0.16 300)"></span>
+      </div>
+    </div>
+    <div class="tr"><span>Dark mode</span><button class="btn ghost" style="padding:6px 12px;min-height:0" id="tDark">Toggle</button></div>
+  </div>
+  <button class="tbtn" id="tToggle">✎ Tweaks</button>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ──────────────────────────────────────────────────────────────
+  // LEAD SUBMISSION CONFIG  →  swap LEAD_ENDPOINT when your API is ready.
+  //   • Point LEAD_ENDPOINT at your monolith route / webhook / function.
+  //   • Leave it as the REPLACE_ME placeholder (or "") to run in
+  //     "no-backend" mode: the brief still generates client-side and the
+  //     payload is logged to the console, so nothing breaks before wiring.
+  //   • Add auth or extra headers in LEAD_HEADERS if your endpoint needs them.
+  // ──────────────────────────────────────────────────────────────
+  const CONFIG = {
+    LEAD_ENDPOINT: "https://REPLACE_ME.example.com/api/competence-lead",
+    LEAD_METHOD: "POST",
+    LEAD_HEADERS: { "Content-Type": "application/json" }
+    // e.g. add:  , "Authorization": "Bearer <token>"   inside LEAD_HEADERS
+  };
+
+  const POOL = [
+    {s:["frontend","mobile"],sen:2,wk:1,rate:7,mode:"remote"},
+    {s:["frontend","product"],sen:3,wk:2,rate:8,mode:"hybrid"},
+    {s:["backend","cloud"],sen:3,wk:2,rate:9,mode:"remote"},
+    {s:["backend","architecture"],sen:4,wk:4,rate:11,mode:"hybrid"},
+    {s:["cloud","security"],sen:4,wk:3,rate:12,mode:"remote"},
+    {s:["data","ai"],sen:3,wk:2,rate:10,mode:"remote"},
+    {s:["ai","backend"],sen:4,wk:4,rate:12,mode:"hybrid"},
+    {s:["data","backend"],sen:2,wk:1,rate:7,mode:"remote"},
+    {s:["mobile"],sen:2,wk:2,rate:7,mode:"onsite"},
+    {s:["frontend","backend"],sen:3,wk:2,rate:9,mode:"remote"},
+    {s:["cloud","backend"],sen:3,wk:1,rate:9,mode:"remote"},
+    {s:["security","architecture"],sen:4,wk:5,rate:13,mode:"hybrid"},
+    {s:["product","frontend"],sen:3,wk:3,rate:8,mode:"hybrid"},
+    {s:["qa","backend"],sen:2,wk:1,rate:6,mode:"remote"},
+    {s:["qa","frontend"],sen:2,wk:2,rate:6,mode:"remote"},
+    {s:["ai","data"],sen:4,wk:4,rate:13,mode:"remote"},
+    {s:["architecture","cloud"],sen:5,wk:6,rate:15,mode:"hybrid"},
+    {s:["backend","data"],sen:3,wk:2,rate:9,mode:"remote"},
+    {s:["frontend"],sen:4,wk:3,rate:10,mode:"remote"},
+    {s:["cloud","security","backend"],sen:4,wk:3,rate:12,mode:"remote"},
+    {s:["mobile","frontend"],sen:3,wk:2,rate:8,mode:"hybrid"},
+    {s:["product"],sen:4,wk:4,rate:10,mode:"onsite"},
+    {s:["data","cloud"],sen:3,wk:2,rate:10,mode:"remote"},
+    {s:["ai","cloud"],sen:5,wk:5,rate:15,mode:"remote"},
+    {s:["security"],sen:3,wk:2,rate:10,mode:"remote"},
+    {s:["backend","frontend","cloud"],sen:3,wk:1,rate:9,mode:"remote"},
+    {s:["qa","security"],sen:3,wk:3,rate:8,mode:"remote"},
+    {s:["architecture","backend","cloud"],sen:5,wk:6,rate:16,mode:"hybrid"},
+  ];
+  const SKILLS = [
+    {id:"frontend",label:"Frontend",e:"🖥️"},{id:"backend",label:"Backend",e:"⚙️"},
+    {id:"cloud",label:"Cloud / DevOps",e:"☁️"},{id:"data",label:"Data Engineering",e:"📊"},
+    {id:"ai",label:"AI / ML",e:"🧠"},{id:"mobile",label:"Mobile",e:"📱"},
+    {id:"security",label:"Security",e:"🛡️"},{id:"architecture",label:"Architecture",e:"🏗️"},
+    {id:"product",label:"Product / UX",e:"🎨"},{id:"qa",label:"QA / Test",e:"✅"},
+  ];
+  const SKILL_LABEL = Object.fromEntries(SKILLS.map(s=>[s.id,s.label]));
+  const SENIORITY = [{id:2,label:"Mixed / Mid"},{id:3,label:"Senior"},{id:4,label:"Lead / Principal"},{id:5,label:"Architect"}];
+  const ENGAGE = [{id:"team",label:"A delivery team",e:"👥"},{id:"aug",label:"Staff augmentation",e:"➕"},{id:"expert",label:"A single expert",e:"⭐"},{id:"advisory",label:"Advisory / audit",e:"🧭"}];
+  const TIMING = [{id:"asap",label:"ASAP",wk:1},{id:"month",label:"Within a month",wk:4},{id:"quarter",label:"This quarter",wk:10},{id:"explore",label:"Just exploring",wk:99}];
+  const MODES = [{id:"remote",label:"Remote"},{id:"hybrid",label:"Hybrid"},{id:"onsite",label:"On-site"},{id:"any",label:"Flexible"}];
+
+  const state = { skills:new Set(), seniority:null, engage:null, size:1, timing:null, mode:null, ctx:"",
+                  name:"",company:"",email:"",phone:"" };
+  const $ = s=>document.querySelector(s);
+  const $$ = s=>Array.from(document.querySelectorAll(s));
+
+  function chip(container, item, single){
+    const b=document.createElement("button");
+    b.className="chip"; b.type="button"; b.setAttribute("aria-pressed","false"); b.dataset.id=item.id;
+    b.innerHTML=(item.e?`<span class="ce">${item.e}</span>`:"")+`<span>${item.label}</span><span class="ck">✓</span>`;
+    b.addEventListener("click",()=>{
+      if(single){
+        Array.from(container.children).forEach(c=>c.setAttribute("aria-pressed","false"));
+        b.setAttribute("aria-pressed","true"); applySingle(container.id,item.id);
+      }else{
+        const on=b.getAttribute("aria-pressed")==="true";
+        b.setAttribute("aria-pressed", on?"false":"true");
+        if(on) state.skills.delete(item.id); else state.skills.add(item.id);
+      }
+      render();
+    });
+    container.appendChild(b);
+  }
+  function applySingle(cid,val){
+    if(cid==="seniorityChips") state.seniority=val;
+    if(cid==="engageChips") state.engage=val;
+    if(cid==="timingChips") state.timing=val;
+    if(cid==="modeChips") state.mode=val;
+  }
+  SKILLS.forEach(s=>chip($("#skillChips"),s,false));
+  SENIORITY.forEach(s=>chip($("#seniorityChips"),s,true));
+  ENGAGE.forEach(s=>chip($("#engageChips"),s,true));
+  TIMING.forEach(s=>chip($("#timingChips"),s,true));
+  MODES.forEach(s=>chip($("#modeChips"),s,true));
+
+  $("#sizeRange").addEventListener("input",e=>{
+    state.size=+e.target.value;
+    $("#sizeLabel").textContent = state.size + (state.size===1?" person":" people");
+    render();
+  });
+  [["ctx","ctx"],["fname","name"],["fcompany","company"],["femail","email"],["fphone","phone"]].forEach(([id,key])=>{
+    const el=$("#"+id); if(!el) return;
+    el.addEventListener("input",e=>{ state[key]=e.target.value; if(id==="femail"||id==="fname") updateNav(); });
+  });
+
+  function matches(){
+    const sel=[...state.skills];
+    return POOL.filter(c=>{
+      if(sel.length && !sel.some(x=>c.s.includes(x))) return false;
+      if(state.seniority && c.sen < Math.max(2,state.seniority-1)) return false;
+      if(state.mode && state.mode!=="any" && c.mode!==state.mode && !(state.mode==="hybrid"&&c.mode==="remote")) return false;
+      return true;
+    });
+  }
+  function median(arr){ if(!arr.length) return 0; const a=[...arr].sort((x,y)=>x-y); const m=a.length>>1; return a.length%2?a[m]:(a[m-1]+a[m])/2; }
+
+  function render(){
+    const m=matches(); const body=$("#liveBody");
+    if(state.skills.size===0){
+      body.innerHTML='<div class="empty-live">Pick a competence to see who\'s available →</div>';
+      updateNav(); return;
+    }
+    const startWk = m.length? Math.max(1, Math.round(median(m.map(c=>c.wk)))) : 0;
+    const rates = m.map(c=>c.rate);
+    const rateStr = m.length? ("€"+Math.min(...rates)*100+" – €"+(Math.max(...rates)+1)*100+" / day") : "—";
+    const cover = Math.min(100, Math.round((m.length/POOL.length)*100)+ (state.skills.size>1?12:0));
+    const startTxt = startWk<=1?"This week":(startWk<=2?"~2 weeks":"~"+startWk+" weeks");
+    const need = state.size>1? state.size+" people" : "1 person";
+    const enough = m.length>=state.size;
+    const cols=["#0ea5a4","#6366f1","#f59e0b","#ef4444","#10b981","#8b5cf6"];
+    const avs = m.slice(0,5).map((c,i)=>`<span class="a" style="background:${cols[i%cols.length]}">${(SKILL_LABEL[c.s[0]]||"?")[0]}</span>`).join("");
+    body.innerHTML = `
+      <div class="bignum">${m.length}<span class="u">${m.length===1?"consultant":"consultants"} match</span></div>
+      <p class="sub">${enough? "Enough available to cover "+need+"." : "Matching pool for your criteria — we can widen the search."}</p>
+      <div class="avatars">${avs}${m.length>5?`<span class="a" style="background:var(--muted)">+${m.length-5}</span>`:""}</div>
+      <div class="stat"><span class="k">⏱ Typical start</span><span class="v">${startTxt}</span></div>
+      <div class="stat"><span class="k">💶 Indicative rate</span><span class="v">${rateStr}</span></div>
+      <div class="stat"><span class="k">🎯 Skill coverage</span><span class="v">${cover}%</span></div>
+      <div class="bar"><i style="width:${cover}%"></i></div>
+      <div class="foot">ⓘ <span>Live estimate from our current bench. Your partner confirms real availability with the shortlist.</span></div>`;
+    updateNav();
+  }
+
+  const TITLES=["Welcome","Competences","Engagement","Timing","Contact","Done"];
+  let idx=0; const LAST=5;
+  const slides=$$(".slide");
+  function show(n){
+    idx=n;
+    slides.forEach(s=>s.classList.toggle("active", +s.dataset.slide===n));
+    $("#mainNav").style.display = (n===0||n===LAST)?"none":"flex";
+    $("#backBtn").style.visibility = n<=1?"hidden":"visible";
+    $("#skipBtn").style.display = (n===1||n===4)?"none":"inline-flex";
+    $("#nextBtn").textContent = n===4? "Send & get my brief →":"Continue →";
+    buildSteps(); updateNav();
+    window.scrollTo({top:0,behavior:"smooth"});
+    if(n===LAST) buildBrief();
+  }
+  function buildSteps(){
+    const wrap=$("#steps"); wrap.innerHTML="";
+    if(idx===0){ $("#stepCount").textContent=""; return; }
+    for(let i=1;i<=4;i++){
+      const node=document.createElement("div");
+      node.className="snode"; node.dataset.on=(idx===i)?"1":"0"; node.dataset.done=(idx>i||idx===LAST)?"1":"0";
+      node.innerHTML=`<span class="sdot">${(idx>i||idx===LAST)?"✓":i}</span><span class="slabel-lg" style="font-size:12.5px;color:${idx===i?'var(--ink)':'var(--muted)'};font-weight:${idx===i?600:500}">${TITLES[i]}</span>`;
+      wrap.appendChild(node);
+      if(i<4){const b=document.createElement("span");b.className="sbar";wrap.appendChild(b);}
+    }
+    $("#stepCount").textContent = idx===LAST?"Complete":"Step "+idx+" of 4";
+  }
+  function canAdvance(){
+    if(idx===1) return state.skills.size>0;
+    if(idx===4) return /.+@.+\..+/.test(state.email) && state.name.trim().length>1;
+    return true;
+  }
+  function updateNav(){ const nb=$("#nextBtn"); if(nb) nb.disabled=!canAdvance(); }
+
+  // POST the captured lead to the configured endpoint. Never throws — returns a
+  // small result object so the flow can decide what to do. In "no-backend" mode
+  // (placeholder / empty endpoint) it logs the payload and reports skipped:true.
+  async function submitLead(){
+    const payload = briefData();
+    const url = CONFIG.LEAD_ENDPOINT;
+    if(!url || /REPLACE_ME/.test(url)){
+      console.info("[lead] no endpoint configured — payload not sent:", payload);
+      return { ok:true, skipped:true };
+    }
+    try{
+      const res = await fetch(url, {
+        method: CONFIG.LEAD_METHOD || "POST",
+        headers: CONFIG.LEAD_HEADERS || { "Content-Type":"application/json" },
+        body: JSON.stringify(payload)
+      });
+      if(!res.ok) console.warn("[lead] endpoint returned", res.status);
+      return { ok: res.ok, status: res.status };
+    }catch(err){
+      console.error("[lead] submit failed:", err);
+      return { ok:false, error:String(err) };
+    }
+  }
+
+  $("#nextBtn").addEventListener("click", async ()=>{
+    if(!canAdvance()) return;                 // client-side validation gate (email + name on step 4)
+    if(idx===4){                              // Contact step → capture the lead before showing the brief
+      const nb=$("#nextBtn"); const label=nb.textContent;
+      nb.disabled=true; nb.textContent="Sending…";
+      await submitLead();                     // brief is generated client-side, so we advance regardless
+      nb.disabled=false; nb.textContent=label;
+    }
+    show(Math.min(LAST,idx+1));
+  });
+  $("#backBtn").addEventListener("click",()=>show(Math.max(0,idx-1)));
+  $("#skipBtn").addEventListener("click",()=>show(Math.min(LAST,idx+1)));
+  $$("[data-go]").forEach(b=>b.addEventListener("click",()=>show(+b.dataset.go)));
+
+  function briefData(){
+    const m=matches();
+    return {
+      skills:[...state.skills].map(s=>SKILL_LABEL[s]),
+      seniority:(SENIORITY.find(s=>s.id===state.seniority)||{}).label||"Not specified",
+      engage:(ENGAGE.find(s=>s.id===state.engage)||{}).label||"Not specified",
+      size: state.size+(state.size===1?" person":" people"),
+      timing:(TIMING.find(s=>s.id===state.timing)||{}).label||"Not specified",
+      mode:(MODES.find(s=>s.id===state.mode)||{}).label||"Not specified",
+      ctx: state.ctx.trim(), name:state.name, company:state.company, email:state.email, phone:state.phone,
+      match:m.length, ref:"NS-"+Date.now().toString(36).toUpperCase().slice(-6)
+    };
+  }
+  function buildBrief(){
+    const d=briefData();
+    $("#briefCard").innerHTML = `
+      <h4>Your Competence Brief · ${d.ref}</h4>
+      <div class="row"><span class="bk">Competences</span><span class="bv"><span class="tags">${d.skills.map(s=>`<span class="tag">${s}</span>`).join("")||"—"}</span></span></div>
+      <div class="row"><span class="bk">Seniority</span><span class="bv">${d.seniority}</span></div>
+      <div class="row"><span class="bk">Engagement</span><span class="bv">${d.engage} · ${d.size}</span></div>
+      <div class="row"><span class="bk">Timing</span><span class="bv">${d.timing} · ${d.mode}</span></div>
+      ${d.ctx?`<div class="row"><span class="bk">Context</span><span class="bv">${d.ctx.replace(/</g,"&lt;")}</span></div>`:""}
+      <div class="row"><span class="bk">Indicative match</span><span class="bv">${d.match} consultants on our current bench</span></div>
+      <div class="row"><span class="bk">Prepared for</span><span class="bv">${d.name||"—"}${d.company?", "+d.company:""}</span></div>`;
+  }
+  function briefText(){
+    const d=briefData();
+    return `NORTHSIGNAL — COMPETENCE BRIEF
+Reference: ${d.ref}
+Prepared: ${new Date().toLocaleDateString()}
+
+PREPARED FOR
+  ${d.name}${d.company?"  ·  "+d.company:""}
+  ${d.email}${d.phone?"  ·  "+d.phone:""}
+
+THE NEED
+  Competences : ${d.skills.join(", ")||"—"}
+  Seniority   : ${d.seniority}
+  Engagement  : ${d.engage}
+  Team size   : ${d.size}
+  Start       : ${d.timing}
+  Working mode: ${d.mode}
+${d.ctx?"\nCONTEXT\n  "+d.ctx.replace(/\n/g,"\n  ")+"\n":""}
+INDICATIVE MATCH
+  ${d.match} vetted consultants on our current bench align with this need.
+  (Indicative estimate — your partner confirms live availability.)
+
+NEXT STEP
+  A Northsignal consultant partner reviews this brief and replies with a
+  shortlist within one business day. No obligation.
+`;
+  }
+  $("#dlBtn").addEventListener("click",()=>{
+    const blob=new Blob([briefText()],{type:"text/plain"});
+    const a=document.createElement("a"); const d=briefData();
+    a.href=URL.createObjectURL(blob); a.download="Competence-Brief-"+d.ref+".txt";
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+  $("#shareBtn").addEventListener("click",async()=>{
+    try{ await navigator.clipboard.writeText(location.href);
+      $("#shareBtn").textContent="✓ Link copied"; setTimeout(()=>$("#shareBtn").textContent="⧉ Copy portal link",1600);
+    }catch(e){ $("#shareBtn").textContent="Copy manually: "+location.host; }
+  });
+  $("#restartBtn").addEventListener("click",()=>{
+    state.skills.clear(); state.seniority=state.engage=state.timing=state.mode=null; state.size=1;
+    state.ctx=state.name=state.company=state.email=state.phone="";
+    $$(".chip").forEach(c=>c.setAttribute("aria-pressed","false"));
+    ["ctx","fname","fcompany","femail","fphone"].forEach(id=>{const e=$("#"+id); if(e)e.value="";});
+    $("#sizeRange").value=1; $("#sizeLabel").textContent="1 person";
+    render(); show(0);
+  });
+
+  function setTheme(t){ document.documentElement.dataset.theme=t; try{localStorage.setItem("ns-theme",t);}catch(e){} }
+  $("#themeBtn").addEventListener("click",()=>setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark"));
+  $("#tDark").addEventListener("click",()=>setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark"));
+  try{ const t=localStorage.getItem("ns-theme"); if(t) setTheme(t);}catch(e){}
+  $("#tToggle").addEventListener("click",()=>$("#tweaks").classList.toggle("open"));
+  $("#swatches").addEventListener("click",e=>{
+    const sw=e.target.closest(".sw"); if(!sw) return; const h=sw.dataset.a;
+    document.documentElement.style.setProperty("--accent",`oklch(0.55 0.10 ${h})`);
+    document.documentElement.style.setProperty("--accent-ink",`oklch(0.40 0.09 ${h})`);
+    document.documentElement.style.setProperty("--accent-soft",`oklch(0.95 0.03 ${h})`);
+    $$("#swatches .sw").forEach(s=>s.setAttribute("aria-pressed", s===sw?"true":"false"));
+  });
+
+  render(); show(0);
+})();
+</script>
+
+
+
+<!-- 🌍 second Hermes planet sign (stacked above the first planet) -->
+<div id="hermes-planet-2" role="status" aria-label="Second planet sign" style="
+  position:fixed; right:16px; bottom:112px; z-index:9999;
+  display:flex; align-items:center; justify-content:center;
+  width:44px; height:44px; border-radius:50%;
+  background:#2B4C6F; box-shadow:0 8px 26px rgba(20,27,34,.28);
+  font-size:24px; line-height:1;">
+  <span aria-hidden="true">&#127757;</span>
+</div>
+
+<!-- 🪐 Hermes planet sign (sits above the star) -->
+<div id="hermes-planet" role="status" aria-label="Planet sign" style="
+  position:fixed; right:16px; bottom:64px; z-index:9999;
+  display:flex; align-items:center; justify-content:center;
+  width:44px; height:44px; border-radius:50%;
+  background:#141B22; box-shadow:0 8px 26px rgba(20,27,34,.28);
+  font-size:24px; line-height:1;">
+  <span aria-hidden="true">&#129680;</span>
+</div>
+
+<!-- ★ Hermes proof-of-deploy badge -->
+<div id="hermes-star" role="status" aria-label="Deployed by Hermes" style="
+  position:fixed; right:16px; bottom:16px; z-index:9999;
+  display:flex; align-items:center; gap:9px;
+  font-family:'Space Grotesk',system-ui,sans-serif; font-size:13px; font-weight:600;
+  color:#fff; background:#2B4C6F; padding:9px 15px 9px 12px;
+  border-radius:999px; box-shadow:0 8px 26px rgba(20,27,34,.28);
+  text-decoration:none;">
+  <span aria-hidden="true" style="
+    font-size:17px; line-height:1; display:inline-block;
+    animation:hermes-spin 6s linear infinite; color:#FFC24B;">&#9733;</span>
+  <span>Deployed by Hermes &middot; <time>2026-08-15 13:44 UTC</time></span>
+</div>
+<style>
+  @keyframes hermes-spin{ to{ transform:rotate(360deg) } }
+  @media (prefers-reduced-motion: reduce){ #hermes-star span[aria-hidden]{ animation:none } }
+</style>
+
+
+<!-- ★ Hermes proof-of-deploy badge #2 -->
+<div id="hermes-star-2" role="status" aria-label="Deployed by Hermes (second)" style="
+  position:fixed; left:16px; bottom:16px; z-index:9999;
+  display:flex; align-items:center; gap:9px;
+  font-family:'Space Grotesk',system-ui,sans-serif; font-size:13px; font-weight:600;
+  color:#fff; background:#C97B2E; padding:9px 15px 9px 12px;
+  border-radius:999px; box-shadow:0 8px 26px rgba(20,27,34,.28);">
+  <span aria-hidden="true" style="font-size:17px; line-height:1; display:inline-block;
+    animation:hermes-spin2 6s linear infinite; color:#FFF;">&#9733;</span>
+  <span>Hermes star &middot; <time>2026-08-15 14:36 UTC</time></span>
+</div>
+<style>
+  @keyframes hermes-spin2{ to{ transform:rotate(-360deg) } }
+  @media (prefers-reduced-motion: reduce){ #hermes-star-2 span[aria-hidden]{ animation:none } }
+</style>
+
+</body>
+</html>
