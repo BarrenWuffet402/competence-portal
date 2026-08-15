@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Capture your need — pick your way</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config={theme:{extend:{
+  colors:{paper:'#FBFBF9',ink:'#141B22',sea:'#2B4C6F',amber:'#C97B2E',slate:'#8A96A3',good:'#2F855A',danger:'#B4442E'},
+  fontFamily:{grotesk:['"Space Grotesk"','system-ui','sans-serif'],serif:['"Newsreader"','Georgia','serif']}
+}}};
+</script>
+<style>
+  html,body,#root{height:100%} body{background:#FBFBF9;color:#141B22}
+  .scroll{scrollbar-width:thin;scrollbar-color:#c9cdd3 transparent}
+  .scroll::-webkit-scrollbar{width:8px}.scroll::-webkit-scrollbar-thumb{background:#d6d9dd;border-radius:8px}
+  :focus-visible{outline:2px solid #2B4C6F;outline-offset:2px}
+  .fade{animation:fade .4s cubic-bezier(.22,.61,.36,1)}
+  @keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .pop{animation:pop .35s cubic-bezier(.22,.61,.36,1)}
+  @keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){.fade,.pop{animation:none}}
+  .recdot{width:9px;height:9px;border-radius:50%;background:#C97B2E;display:inline-block}
+  @media (prefers-reduced-motion:no-preference){.recdot{animation:blink 1.4s infinite}}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+  .swipecard{transition:transform .35s cubic-bezier(.22,.61,.36,1),opacity .35s ease}
+  .gauge-needle{transition:transform .6s cubic-bezier(.22,.61,.36,1)}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.25.6/babel.min.js"></script>
+<script type="text/babel" data-presets="react">
+const {useState,useRef,useEffect,useCallback,useMemo}=React;
+
+/* ───────── shared domain (mirrors workspace) ───────── */
+const CITIES=['Oslo','Bergen','Trondheim','Stavanger','Tromsø','Drammen','Fornebu','Lysaker'];
+const CHECKS=[
+  {key:'role',label:'Role'},{key:'mustHave',label:'Must have'},{key:'startDate',label:'Start date'},
+  {key:'location',label:'Location'},{key:'mode',label:'Work mode'},{key:'workload',label:'Workload'},
+  {key:'duration',label:'Duration'},{key:'goodToHave',label:'Good to have'},{key:'projectDesc',label:'Project'},
+  {key:'applyBefore',label:'Apply before'},{key:'process',label:'Process'},{key:'sellingPoint',label:'Selling point'},
+];
+const COMPOSE={
+  role:a=>`Vi søker en ${a}.`,projectDesc:a=>`Prosjektet handler om ${a}.`,mustHave:a=>`Kandidaten må ha ${a}.`,
+  goodToHave:a=>`Det er en fordel med ${a}.`,location:a=>`Arbeidssted er ${a}.`,mode:a=>`Arbeidsform er ${a}.`,
+  workload:a=>`Stillingen er på ${a}.`,startDate:a=>`Ønsket oppstart er ${a}.`,duration:a=>`Oppdragets varighet er ${a}.`,
+  applyBefore:a=>`Søknadsfrist er ${a}.`,process:a=>`Videre prosess: ${a}.`,sellingPoint:a=>`Hvorfor jobbe her: ${a}.`,
+};
+const QUESTION={
+  role:"What role are you hiring for?",mustHave:"Which skills are non-negotiable?",startDate:"When should they start?",
+  location:"Which city or office?",mode:"Onsite, hybrid or remote?",workload:"What workload — e.g. 80%, 100%?",
+  duration:"How long is the engagement?",goodToHave:"Any nice-to-have skills?",projectDesc:"What is the project about?",
+  applyBefore:"What's the application deadline?",process:"What are the next steps?",sellingPoint:"Why would someone want this role?",
+};
+const clean=s=>(s||'').replace(/\s+/g,' ').trim();
+const cityRe=new RegExp('\\b('+CITIES.join('|')+')\\b','i');
+const dateRe=/(\b\d{1,2}\.\s?(?:jan|feb|mar|apr|mai|jun|jul|aug|sep|okt|nov|des)[a-zæøå]*|\bq[1-4]\b|\b\d{1,2}[.\/]\d{1,2})/i;
+function detect(text){
+  const low=text.toLowerCase(),words=(text.trim().match(/\S+/g)||[]).length,r={};
+  const set=(k,c,v)=>r[k]={covered:!!c,value:c?(v||'✓'):null};
+  const roleM=text.match(/((?:senior|junior|lead|principal)\s+)?(back-?end|front-?end|full-?stack|cloud|data|sikkerhets?)?[- ]?(utvikler|developer|ingeniør|engineer|arkitekt|architect|konsulent|consultant|designer|tester|devops|prosjektleder|analytiker)\w*/i);
+  set('role',roleM,roleM&&clean(roleM[0]));
+  set('projectDesc',/(prosjekt|system|plattform|løsning|migrer|moderniser|bygge)/i.test(low)&&words>20,'Beskrevet');
+  set('mustHave',/(må ha|krav|must have|obligatorisk|erfaring med)/i.test(low),'Spesifisert');
+  set('goodToHave',/(bør ha|nice to have|ønskelig|en fordel|pluss om)/i.test(low),'Spesifisert');
+  const cm=text.match(cityRe);set('location',cm,cm&&cm[1]);
+  let mode=/hybrid/i.test(low)?'Hybrid':/(remote|hjemmekontor)/i.test(low)?'Remote':/(on-?site|på kontoret)/i.test(low)?'Onsite':null;set('mode',mode,mode);
+  const pct=text.match(/(\d{1,3})\s?%/);set('workload',pct||/(heltid|fulltid)/i.test(low),pct?pct[1]+'%':(/(heltid|fulltid)/i.test(low)?'Heltid':null));
+  let start=/(snarest|umiddelbart)/i.test(low)?'Snarest':((/(oppstart|starter|tiltredelse)/i.test(low)&&dateRe.test(text))?(text.match(dateRe)||[])[0]:null);set('startDate',start,start&&clean(start));
+  set('applyBefore',/(søknadsfrist|frist|deadline|søk innen)/i.test(low),'Satt');
+  const dm=text.match(/(\d+)\s?(mnd|måneder|month|år)/i);set('duration',dm||/(varighet|løpetid|forlengelse)/i.test(low),dm?clean(dm[0]):(/(varighet|løpetid)/i.test(low)?'Angitt':null));
+  set('process',/(intervju|prosess|neste steg|kundemøte|referanser)/i.test(low),'Beskrevet');
+  set('sellingPoint',/(hvorfor jobbe|vi tilbyr|du får|spennende|fagmiljø|attraktiv)/i.test(low),'Angitt');
+  return r;
+}
+function coverage(text){ const r=detect(text); return CHECKS.filter(c=>r[c.key]&&r[c.key].covered).length; }
+const SKILLS=['Java','Spring Boot','Kubernetes','Kafka','AWS','Terraform','Go','TypeScript','React','Node','PostgreSQL','Python','Spark','Snowflake','Security','IAM','GraphQL','Next.js','Docker','CI/CD'];
+const POOL_COUNT=42; // stubbed bench size for the match meter
+
+/* templates / personas for #4 */
+const TEMPLATES=[
+  {icon:'🏗️',name:'Backend delivery team',seed:"Vi søker en senior backend-utvikler til et delivery-team i finanssektoren. Prosjektet moderniserer en monolitt til skybaserte mikrotjenester. Kandidaten må ha erfaring med Java, Spring Boot og Kubernetes. Arbeidssted er Oslo, hybrid arbeidsform, oppstart snarest, varighet 12 måneder."},
+  {icon:'☁️',name:'Cloud migration',seed:"Vi trenger en cloud platform engineer til en skymigrering. Prosjektet flytter on-prem til AWS med Terraform og Kubernetes. Kandidaten må ha erfaring med AWS og infrastruktur som kode. Remote arbeidsform, 100%, oppstart innen en måned."},
+  {icon:'🛡️',name:'Security audit',seed:"Vi søker en sikkerhetsarkitekt til en sikkerhetsgjennomgang og ISO 27001-forberedelse. Kandidaten må ha erfaring med trusselmodellering og skysikkerhet. Arbeidssted Trondheim, hybrid, varighet 6 måneder."},
+  {icon:'📊',name:'Data platform',seed:"Vi trenger en data engineer til å bygge en dataplattform. Prosjektet handler om sanntids datastrømmer med Kafka og Spark, lagring i Snowflake. Kandidaten må ha erfaring med Python. Remote, 80%, oppstart Q2."},
+];
+
+/* comparison slider pairs for #8 */
+const TRADEOFFS=[
+  {key:'seniority',left:'Bigger team',right:'Senior expert',compose:v=>v>60?"Vi prioriterer en senior spesialist framfor et stort team.":v<40?"Vi prioriterer et større team framfor enkeltspesialist.":"Vi ønsker en balanse mellom seniornivå og teamstørrelse."},
+  {key:'speed',left:'Best fit',right:'Start fast',compose:v=>v>60?"Rask oppstart er viktigere enn perfekt match.":v<40?"Riktig match er viktigere enn rask oppstart.":"Vi balanserer rask oppstart mot riktig match."},
+  {key:'budget',left:'Cost-sensitive',right:'Top talent',compose:v=>v>60?"Vi er villige til å betale for topp kompetanse.":v<40?"Budsjett er en viktig begrensning.":"Vi søker god verdi — kompetanse mot pris."},
+  {key:'mode',left:'On-site',right:'Remote',compose:v=>v>60?"Vi er åpne for fullt remote.":v<40?"Vi ønsker tilstedeværelse på kontoret.":"Hybrid arbeidsform passer oss."},
+];
+
+/* ───────── icons ───────── */
+const Mic=({s=18})=>(<svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="8" y1="21" x2="16" y2="21"/></svg>);
+const Check=({s=14})=>(<svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>);
+const Arrow=({s=16})=>(<svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>);
+
+/* ───────── shared: send the assembled need to the workspace ───────── */
+function handOff(text){
+  try{ if(text) sessionStorage.setItem('cp-need', text); }catch(e){}
+  const q = text ? ('?need='+encodeURIComponent(text.slice(0,1500))) : '';
+  location.href='./index.html'+q;
+}
+
+/* ───────── hub ───────── */
+const METHODS=[
+  {id:'paste',   n:'Smart paste',        d:'Paste an old ad or email — we structure it',        icon:'📋', tag:'Fastest'},
+  {id:'convo',   n:'One question at a time',d:'A calm guided flow, keyboard-first',              icon:'💬', tag:'Guided'},
+  {id:'meter',   n:'Live match meter',   d:'Watch profiles unlock as you describe',             icon:'📈', tag:'Playful'},
+  {id:'template',n:'Start from a template',d:'Pick a persona, then tweak',                       icon:'🗂️', tag:'Quickstart'},
+  {id:'voice',   n:'Voice interview',    d:'The agent asks, you answer aloud',                  icon:'🎙️', tag:'Hands-free'},
+  {id:'swipe',   n:'Swipe the skills',   d:'Must-have, nice-to-have or skip',                   icon:'👆', tag:'Fun'},
+  {id:'timer',   n:'60-second brief',    d:'Say everything against the clock',                  icon:'⏱️', tag:'Fun'},
+  {id:'sliders', n:'Trade-off sliders',  d:'Balance the things that compete',                   icon:'🎚️', tag:'Reflective'},
+];
+
+function App(){
+  const [mode,setMode]=useState(()=>{ try{const m=new URLSearchParams(location.search).get('m');return METHODS.some(x=>x.id===m)?m:'hub';}catch(e){return 'hub';} });
+  const go=id=>setMode(id);
+  return (
+    <div className="h-screen flex flex-col bg-paper">
+      <header className="shrink-0 border-b border-black/10 px-5 sm:px-8 py-4 flex items-center gap-4">
+        <div className="min-w-0">
+          <div className="font-grotesk text-[11px] tracking-[0.18em] uppercase text-slate">Capture your need</div>
+          <h1 className="font-grotesk text-lg sm:text-xl font-600 leading-tight truncate">Pick the way that suits you.</h1>
+        </div>
+        <div className="ml-auto flex items-center gap-2">
+          {mode!=='hub' && <button onClick={()=>setMode('hub')} className="font-grotesk text-sm font-600 text-ink bg-black/5 hover:bg-black/10 rounded-lg px-3.5 py-2">← All methods</button>}
+          <a href="./index.html" className="font-grotesk text-sm font-600 text-white bg-sea hover:brightness-110 rounded-lg px-3.5 py-2">Open workspace</a>
+        </div>
+      </header>
+      <main className="flex-1 min-h-0">
+        {mode==='hub'      && <Hub go={go}/>}
+        {mode==='paste'    && <SmartPaste/>}
+        {mode==='convo'    && <Conversational/>}
+        {mode==='meter'    && <MatchMeter/>}
+        {mode==='template' && <Templates/>}
+        {mode==='voice'    && <VoiceInterview/>}
+        {mode==='swipe'    && <SwipeSkills/>}
+        {mode==='timer'    && <TimerBrief/>}
+        {mode==='sliders'  && <Sliders/>}
+      </main>
+    </div>
+  );
+}
+
+function Hub({go}){
+  return (
+    <div className="h-full scroll overflow-y-auto p-5 sm:p-8">
+      <div className="max-w-5xl mx-auto">
+        <p className="font-grotesk text-slate text-sm mb-5">Eight ways to tell us what you need — all quick, all feeding the same smart requirement. Pick whichever feels right.</p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {METHODS.map(m=>(
+            <button key={m.id} onClick={()=>go(m.id)} className="fade group text-left rounded-2xl border border-black/12 bg-white hover:border-sea hover:shadow-md transition p-5 flex flex-col gap-3 min-h-[168px]">
+              <div className="flex items-center justify-between">
+                <span className="text-3xl leading-none">{m.icon}</span>
+                <span className="font-grotesk text-[10px] font-600 uppercase tracking-wide text-sea bg-sea/10 rounded-full px-2 py-0.5">{m.tag}</span>
+              </div>
+              <div className="mt-auto">
+                <div className="font-grotesk text-[15px] font-600 text-ink group-hover:text-sea leading-tight">{m.n}</div>
+                <div className="font-grotesk text-[12.5px] text-slate mt-1 leading-snug">{m.d}</div>
+              </div>
+              <div className="font-grotesk text-sea text-sm flex items-center gap-1 opacity-0 group-hover:opacity-100 transition"><Arrow s={14}/></div>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* mini live coverage strip used by several methods */
+function CoverageStrip({text}){
+  const n=coverage(text); const pct=Math.round(n/CHECKS.length*100);
+  return (
+    <div className="flex items-center gap-3">
+      <div className="font-grotesk text-[12px] text-slate whitespace-nowrap">{n}/{CHECKS.length} covered</div>
+      <div className="flex-1 h-[4px] bg-black/10 rounded-full overflow-hidden"><div className="h-full bg-sea rounded-full transition-all duration-500" style={{width:pct+'%'}}/></div>
+    </div>
+  );
+}
+function DoneBar({text,label}){
+  return (
+    <div className="shrink-0 border-t border-black/10 p-4 flex items-center gap-3">
+      <div className="flex-1"><CoverageStrip text={text}/></div>
+      <button onClick={()=>handOff(text)} disabled={!clean(text)} className="font-grotesk text-sm font-600 text-white bg-sea rounded-lg px-4 py-2.5 hover:brightness-110 disabled:opacity-40 flex items-center gap-2">{label||'Continue in workspace'} <Arrow s={15}/></button>
+    </div>
+  );
+}
+
+/* ───────── #6 Smart Paste ───────── */
+function SmartPaste(){
+  const [raw,setRaw]=useState('');
+  const r=detect(raw); const found=CHECKS.filter(c=>r[c.key]&&r[c.key].covered);
+  return (
+    <div className="h-full flex flex-col fade">
+      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-black/10">
+        <div className="min-h-0 flex flex-col p-5 sm:p-7">
+          <div className="font-grotesk text-[11px] tracking-[0.16em] uppercase text-slate mb-2">Paste anything</div>
+          <p className="font-grotesk text-[13px] text-slate mb-3">An old job ad, an email, a Slack message — we'll pull out the structure.</p>
+          <textarea value={raw} onChange={e=>setRaw(e.target.value)} autoFocus
+            placeholder="Paste the text here…"
+            className="flex-1 resize-none font-serif text-[16px] leading-relaxed bg-black/[.02] border border-black/12 rounded-xl p-4 focus:border-sea"/>
+        </div>
+        <div className="scroll overflow-y-auto p-5 sm:p-7 bg-black/[.02]">
+          <div className="font-grotesk text-[11px] tracking-[0.16em] uppercase text-slate mb-3">What we found {raw&&<span className="text-sea normal-case tracking-normal">· live</span>}</div>
+          {!raw && <p className="font-grotesk text-sm text-slate">Nothing yet — paste on the left and watch this fill in.</p>}
+          <div className="space-y-1.5">
+            {raw && CHECKS.map(c=>{const hit=r[c.key]&&r[c.key].covered;return (
+              <div key={c.key} className={"flex items-start gap-2.5 rounded-lg px-2.5 py-2 pop "+(hit?'bg-white border border-black/10':'opacity-45')}>
+                <span className={"mt-[3px] "+(hit?'text-sea':'text-slate')}>{hit?<Check/>:<span className="inline-block w-3 h-3 rounded-full border-2 border-slate/40"/>}</span>
+                <div><span className="font-grotesk text-[13px] font-600">{c.label}</span>{hit&&r[c.key].value&&r[c.key].value!=='✓'&&<span className="font-grotesk text-[12px] text-slate"> · {r[c.key].value}</span>}</div>
+              </div>
+            );})}
+          </div>
+        </div>
+      </div>
+      <DoneBar text={raw} label={`Structure ${found.length>0?'('+found.length+' found)':''}`}/>
+    </div>
+  );
+}
+
+/* ───────── #1 Conversational ───────── */
+function Conversational(){
+  const [answers,setAnswers]=useState({});
+  const [i,setI]=useState(0);
+  const [val,setVal]=useState('');
+  const inputRef=useRef(null);
+  const order=CHECKS;
+  const cur=order[i];
+  const text=useMemo(()=>order.map(c=>answers[c.key]?(COMPOSE[c.key]?COMPOSE[c.key](answers[c.key]):answers[c.key]):'').filter(Boolean).join(' '),[answers]);
+  useEffect(()=>{if(inputRef.current)inputRef.current.focus();},[i]);
+  const submit=()=>{ const v=clean(val); if(v)setAnswers(a=>({...a,[cur.key]:v})); setVal(''); setI(x=>Math.min(order.length,x+1)); };
+  const skip=()=>{ setVal(''); setI(x=>Math.min(order.length,x+1)); };
+  const done=i>=order.length;
+  return (
+    <div className="h-full flex flex-col fade">
+      <div className="shrink-0 px-6 pt-4"><div className="max-w-2xl mx-auto"><CoverageStrip text={text}/></div></div>
+      <div className="flex-1 min-h-0 grid place-items-center p-6">
+        {!done ? (
+          <div key={i} className="w-full max-w-2xl fade">
+            <div className="font-grotesk text-[12px] tracking-[0.16em] uppercase text-slate mb-3">Question {i+1} of {order.length}</div>
+            <h2 className="font-serif text-3xl sm:text-4xl font-500 leading-tight mb-6">{QUESTION[cur.key]}</h2>
+            <input ref={inputRef} value={val} onChange={e=>setVal(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')submit();}}
+              placeholder="Type your answer, press Enter…" className="w-full font-grotesk text-xl bg-transparent border-b-2 border-black/20 focus:border-sea py-2 outline-none"/>
+            <div className="mt-5 flex items-center gap-3">
+              <button onClick={submit} className="font-grotesk text-sm font-600 text-white bg-sea rounded-lg px-5 py-2.5 hover:brightness-110 flex items-center gap-2">OK <Arrow s={15}/></button>
+              <button onClick={skip} className="font-grotesk text-sm text-slate hover:text-ink">Skip</button>
+              {i>0 && <button onClick={()=>setI(x=>x-1)} className="font-grotesk text-sm text-slate hover:text-ink ml-auto">← Back</button>}
+            </div>
+          </div>
+        ) : (
+          <div className="w-full max-w-2xl fade text-center">
+            <div className="text-4xl mb-3">✓</div>
+            <h2 className="font-serif text-3xl font-500 mb-3">That's your requirement.</h2>
+            <p className="font-serif text-[17px] text-ink/80 leading-relaxed bg-black/[.02] border border-black/10 rounded-xl p-5 text-left">{text||'—'}</p>
+          </div>
+        )}
+      </div>
+      <DoneBar text={text}/>
+    </div>
+  );
+}
+
+/* ───────── #2 Live Match Meter ───────── */
+function MatchMeter(){
+  const [text,setText]=useState('');
+  const n=coverage(text); const pct=Math.round(n/CHECKS.length*100);
+  const skillsHit=SKILLS.filter(s=>text.toLowerCase().includes(s.toLowerCase())).length;
+  // "profiles unlocking": grows with coverage + skills, capped at bench size
+  const unlocked=Math.min(POOL_COUNT,Math.round((n*2)+(skillsHit*3)));
+  const needleDeg=-90+(pct*1.8); // -90..+90
+  return (
+    <div className="h-full flex flex-col fade">
+      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-black/10">
+        <div className="min-h-0 flex flex-col p-5 sm:p-7">
+          <div className="font-grotesk text-[11px] tracking-[0.16em] uppercase text-slate mb-2">Describe your need</div>
+          <textarea value={text} onChange={e=>setText(e.target.value)} autoFocus placeholder="Start typing — a senior backend developer in Oslo, Java and Kafka, hybrid, start in March…"
+            className="flex-1 resize-none font-serif text-[17px] leading-relaxed bg-black/[.02] border border-black/12 rounded-xl p-4 focus:border-sea"/>
+        </div>
+        <div className="flex flex-col items-center justify-center p-6 bg-ink text-paper">
+          {/* gauge */}
+          <div className="relative w-64 h-32 overflow-hidden">
+            <div className="absolute inset-0 rounded-t-full border-[14px] border-b-0 border-white/10"/>
+            <div className="absolute inset-0 rounded-t-full border-[14px] border-b-0 border-amber" style={{clipPath:`inset(0 ${100-pct}% 0 0)`}}/>
+            <div className="gauge-needle absolute left-1/2 bottom-0 w-1 h-28 bg-paper origin-bottom rounded" style={{transform:`translateX(-50%) rotate(${needleDeg}deg)`}}/>
+            <div className="absolute left-1/2 bottom-0 w-4 h-4 bg-paper rounded-full -translate-x-1/2 translate-y-1/2"/>
+          </div>
+          <div className="font-grotesk text-5xl font-700 text-amber mt-4 tabular-nums">{pct}%</div>
+          <div className="font-grotesk text-[12px] text-paper/60 uppercase tracking-wide">requirement strength</div>
+          <div className="mt-6 text-center">
+            <div className="font-grotesk text-3xl font-700 tabular-nums pop" key={unlocked}>{unlocked}</div>
+            <div className="font-grotesk text-[12px] text-paper/70">consultants unlocked so far <span className="text-paper/40">· of {POOL_COUNT} (demo bench)</span></div>
+          </div>
+          <div className="mt-5 font-grotesk text-[12px] text-paper/60 text-center max-w-xs">{pct<40?'Add skills, location and timing to unlock more profiles.':pct<80?'Looking good — a few more details sharpen the match.':'Strong brief — you\'ve unlocked the full shortlist.'}</div>
+        </div>
+      </div>
+      <DoneBar text={text}/>
+    </div>
+  );
+}
+
+/* ───────── #4 Templates ───────── */
+function Templates(){
+  const [sel,setSel]=useState(null);
+  const [text,setText]=useState('');
+  const pick=t=>{setSel(t.name);setText(t.seed);};
+  return (
+    <div className="h-full flex flex-col fade">
+      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[340px_1fr] divide-y lg:divide-y-0 lg:divide-x divide-black/10">
+        <div className="scroll overflow-y-auto p-5">
+          <div className="font-grotesk text-[11px] tracking-[0.16em] uppercase text-slate mb-3">Start from a template</div>
+          <div className="space-y-2.5">
+            {TEMPLATES.map(t=>(
+              <button key={t.name} onClick={()=>pick(t)} className={"w-full text-left rounded-xl border p-4 transition flex items-center gap-3 "+(sel===t.name?'border-sea bg-sea/5':'border-black/12 hover:border-sea')}>
+                <span className="text-2xl">{t.icon}</span>
+                <span className="font-grotesk text-sm font-600 text-ink">{t.name}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="min-h-0 flex flex-col p-5 sm:p-7">
+          <div className="font-grotesk text-[11px] tracking-[0.16em] uppercase text-slate mb-2">Then tweak it {sel&&<span className="text-sea normal-case tracking-normal">· {sel}</span>}</div>
+          {!sel && <div className="flex-1 grid place-items-center font-grotesk text-slate text-sm">Pick a template on the left to pre-fill your requirement.</div>}
+          {sel && <textarea value={text} onChange={e=>setText(e.target.value)} className="flex-1 resize-none font-serif text-[17px] leading-relaxed bg-black/[.02] border border-black/12 rounded-xl p-4 focus:border-sea"/>}
+        </div>
+      </div>
+      <DoneBar text={text}/>
+    </div>
+  );
+}
+
+/* ───────── #5 Voice Interview ───────── */
+function VoiceInterview(){
+  const [answers,setAnswers]=useState({});
+  const [i,setI]=useState(0);
+  const [listening,setListening]=useState(false);
+  const [interim,setInterim]=useState('');
+  const [supported,setSupported]=useState(true);
+  const recRef=useRef(null),finalRef=useRef('');
+  const order=CHECKS; const cur=order[i]; const done=i>=order.length;
+  const text=useMemo(()=>order.map(c=>answers[c.key]?(COMPOSE[c.key]?COMPOSE[c.key](answers[c.key]):answers[c.key]):'').filter(Boolean).join(' '),[answers]);
+  const SR=typeof window!=='undefined'&&(window.SpeechRecognition||window.webkitSpeechRecognition);
+  useEffect(()=>{ if(!SR)setSupported(false); return ()=>{ if(recRef.current){try{recRef.current.stop();}catch(e){}} }; },[]);
+  const saveAndNext=(t)=>{ const v=clean(t); if(v)setAnswers(a=>({...a,[cur.key]:v})); setInterim(''); setI(x=>Math.min(order.length,x+1)); };
+  const start=()=>{
+    if(!SR){ setSupported(false); return; }
+    const rec=new SR(); recRef.current=rec; rec.lang='nb-NO'; rec.continuous=true; rec.interimResults=true; finalRef.current='';
+    rec.onresult=e=>{ let f='',intr=''; for(let k=e.resultIndex;k<e.results.length;k++){ const t=e.results[k][0].transcript; if(e.results[k].isFinal)f+=t+' '; else intr+=t; } if(f)finalRef.current+=f; setInterim(intr); };
+    rec.onend=()=>{ setListening(false); };
+    try{ rec.start(); setListening(true); }catch(e){}
+  };
+  const stop=()=>{ if(recRef.current){try{recRef.current.stop();}catch(e){}} setListening(false); const t=finalRef.current.trim(); if(t)saveAndNext(t); };
+  return (
+    <div className="h-full flex flex-col fade">
+      <div className="shrink-0 px-6 pt-4"><div className="max-w-2xl mx-auto"><CoverageStrip text={text}/></div></div>
+      <div className="flex-1 min-h-0 grid place-items-center p-6">
+        {!done ? (
+          <div key={i} className="w-full max-w-2xl text-center fade">
+            <div className="font-grotesk text-[12px] tracking-[0.16em] uppercase text-slate mb-3">Question {i+1} of {order.length} · speak your answer</div>
+            <h2 className="font-serif text-3xl sm:text-4xl font-500 leading-tight mb-8">{QUESTION[cur.key]}</h2>
+            {!supported && <div className="font-grotesk text-[13px] text-amber bg-amber/10 border border-amber/30 rounded-lg px-4 py-3 mb-4">Live voice isn't supported in this browser — try Chrome or Edge. (This is a real API limitation, not a stub.)</div>}
+            <button onClick={listening?stop:start} className={"w-24 h-24 rounded-full grid place-items-center text-white mx-auto transition "+(listening?'bg-danger':'bg-sea hover:brightness-110')}>{listening?<span className="recdot" style={{width:16,height:16}}/>:<Mic s={34}/>}</button>
+            <div className="font-grotesk text-sm text-slate mt-4">{listening?'Listening… tap to stop & save':'Tap to answer aloud'}</div>
+            {interim && <div className="font-serif text-[16px] text-slate mt-3 italic">“{interim}”</div>}
+            <div className="mt-4"><button onClick={()=>saveAndNext('')} className="font-grotesk text-sm text-slate hover:text-ink">Skip</button></div>
+          </div>
+        ):(
+          <div className="w-full max-w-2xl text-center fade">
+            <div className="text-4xl mb-3">✓</div><h2 className="font-serif text-3xl font-500 mb-3">Interview complete.</h2>
+            <p className="font-serif text-[17px] text-ink/80 leading-relaxed bg-black/[.02] border border-black/10 rounded-xl p-5 text-left">{text||'—'}</p>
+          </div>
+        )}
+      </div>
+      <DoneBar text={text}/>
+    </div>
+  );
+}
+
+/* ───────── #3 Swipe skills ───────── */
+function SwipeSkills(){
+  const [i,setI]=useState(0);
+  const [must,setMust]=useState([]),[nice,setNice]=useState([]);
+  const [fly,setFly]=useState(null); // 'left'|'right'|'up'
+  const cur=SKILLS[i]; const done=i>=SKILLS.length;
+  const decide=(dir)=>{
+    setFly(dir);
+    setTimeout(()=>{
+      if(dir==='right')setMust(m=>[...m,cur]);
+      else if(dir==='up')setNice(n=>[...n,cur]);
+      setFly(null); setI(x=>x+1);
+    },300);
+  };
+  const text=[ must.length?COMPOSE.mustHave(must.join(', ')):'', nice.length?COMPOSE.goodToHave(nice.join(', ')):'' ].filter(Boolean).join(' ');
+  return (
+    <div className="h-full flex flex-col fade">
+      <div className="flex-1 min-h-0 grid place-items-center p-6">
+        {!done ? (
+          <div className="w-full max-w-sm text-center">
+            <div className="font-grotesk text-[12px] tracking-[0.16em] uppercase text-slate mb-4">Skill {i+1} of {SKILLS.length}</div>
+            <div className={"swipecard select-none rounded-3xl border border-black/12 bg-white shadow-lg h-64 grid place-items-center mb-6 "+(fly==='right'?'translate-x-40 opacity-0 rotate-6':fly==='left'?'-translate-x-40 opacity-0 -rotate-6':fly==='up'?'-translate-y-40 opacity-0':'')}>
+              <span className="font-grotesk text-3xl font-600 text-ink px-4">{cur}</span>
+            </div>
+            <div className="flex items-center justify-center gap-3">
+              <button onClick={()=>decide('left')} className="w-14 h-14 rounded-full bg-black/5 hover:bg-black/10 grid place-items-center text-xl" title="Skip">✕</button>
+              <button onClick={()=>decide('up')} className="px-5 h-14 rounded-full bg-amber/15 text-amber font-grotesk font-600 hover:bg-amber/25" title="Nice to have">Nice to have</button>
+              <button onClick={()=>decide('right')} className="w-14 h-14 rounded-full bg-sea text-white grid place-items-center text-xl hover:brightness-110" title="Must have">★</button>
+            </div>
+            <div className="font-grotesk text-[12px] text-slate mt-4">✕ skip · ★ must-have · ↑ nice-to-have</div>
+            <div className="font-grotesk text-[12px] text-slate mt-2">{must.length} must · {nice.length} nice</div>
+          </div>
+        ):(
+          <div className="w-full max-w-lg text-center fade">
+            <div className="text-4xl mb-3">✓</div><h2 className="font-serif text-3xl font-500 mb-4">Your skill priorities</h2>
+            <div className="text-left space-y-3">
+              <div><div className="font-grotesk text-[11px] uppercase tracking-wide text-sea mb-1">Must have</div><div className="flex flex-wrap gap-2">{must.length?must.map(s=><span key={s} className="font-grotesk text-[13px] font-600 bg-sea text-white rounded-full px-3 py-1">{s}</span>):<span className="text-slate text-sm">—</span>}</div></div>
+              <div><div className="font-grotesk text-[11px] uppercase tracking-wide text-amber mb-1">Nice to have</div><div className="flex flex-wrap gap-2">{nice.length?nice.map(s=><span key={s} className="font-grotesk text-[13px] font-600 bg-amber/15 text-amber rounded-full px-3 py-1">{s}</span>):<span className="text-slate text-sm">—</span>}</div></div>
+            </div>
+          </div>
+        )}
+      </div>
+      <DoneBar text={text} label="Add to requirement"/>
+    </div>
+  );
+}
+
+/* ───────── #7 60-second brief ───────── */
+function TimerBrief(){
+  const [phase,setPhase]=useState('ready'); // ready|running|done
+  const [left,setLeft]=useState(60);
+  const [text,setText]=useState('');
+  const taRef=useRef(null),intRef=useRef(null);
+  const begin=()=>{ setPhase('running'); setLeft(60); setTimeout(()=>taRef.current&&taRef.current.focus(),50);
+    intRef.current=setInterval(()=>setLeft(l=>{ if(l<=1){clearInterval(intRef.current);setPhase('done');return 0;} return l-1; }),1000);
+  };
+  useEffect(()=>()=>clearInterval(intRef.current),[]);
+  const gaps=CHECKS.filter(c=>{const r=detect(text);return !(r[c.key]&&r[c.key].covered);});
+  return (
+    <div className="h-full flex flex-col fade">
+      <div className="flex-1 min-h-0 flex flex-col items-center justify-center p-6">
+        {phase==='ready' && (
+          <div className="text-center max-w-md fade">
+            <div className="text-5xl mb-4">⏱️</div>
+            <h2 className="font-serif text-3xl font-500 mb-2">Sixty seconds. Go fast.</h2>
+            <p className="font-grotesk text-slate text-sm mb-6">Type everything you can about the role before the clock runs out. Don't overthink — we'll tidy the gaps after.</p>
+            <button onClick={begin} className="font-grotesk font-600 text-white bg-sea rounded-lg px-6 py-3 hover:brightness-110">Start the clock</button>
+          </div>
+        )}
+        {phase==='running' && (
+          <div className="w-full max-w-2xl fade">
+            <div className={"font-grotesk font-700 tabular-nums text-center mb-3 "+(left<=10?'text-danger':'text-ink')} style={{fontSize:'44px'}}>{left}s</div>
+            <div className="h-[6px] bg-black/10 rounded-full overflow-hidden mb-4"><div className="h-full bg-amber transition-all duration-1000 ease-linear" style={{width:(left/60*100)+'%'}}/></div>
+            <textarea ref={taRef} value={text} onChange={e=>setText(e.target.value)} placeholder="Senior backend dev, Oslo, Java + Kafka, hybrid, start March, 12 months…"
+              className="w-full h-48 resize-none font-serif text-[18px] leading-relaxed bg-black/[.02] border border-black/12 rounded-xl p-4 focus:border-sea"/>
+            <button onClick={()=>{clearInterval(intRef.current);setPhase('done');}} className="mt-3 font-grotesk text-sm text-slate hover:text-ink">I'm done early →</button>
+          </div>
+        )}
+        {phase==='done' && (
+          <div className="w-full max-w-2xl fade">
+            <h2 className="font-serif text-3xl font-500 mb-3 text-center">Time! Here's what you got.</h2>
+            <p className="font-serif text-[17px] text-ink/80 leading-relaxed bg-black/[.02] border border-black/10 rounded-xl p-5 mb-4">{text||'—'}</p>
+            {gaps.length>0 && <div className="font-grotesk text-[13px] text-slate"><span className="text-amber font-600">{gaps.length} gaps to tidy:</span> {gaps.map(g=>g.label).join(', ')} — finish these in the workspace.</div>}
+            <button onClick={()=>setPhase('ready')} className="mt-4 font-grotesk text-sm text-slate hover:text-ink">↻ Try again</button>
+          </div>
+        )}
+      </div>
+      <DoneBar text={text}/>
+    </div>
+  );
+}
+
+/* ───────── #8 Trade-off sliders ───────── */
+function Sliders(){
+  const [vals,setVals]=useState(()=>Object.fromEntries(TRADEOFFS.map(t=>[t.key,50])));
+  const text=TRADEOFFS.map(t=>t.compose(vals[t.key])).join(' ');
+  return (
+    <div className="h-full flex flex-col fade">
+      <div className="flex-1 min-h-0 grid place-items-center p-6">
+        <div className="w-full max-w-2xl space-y-8">
+          <div className="text-center">
+            <div className="font-grotesk text-[11px] tracking-[0.16em] uppercase text-slate mb-1">Balance what competes</div>
+            <h2 className="font-serif text-3xl font-500">What matters most to you?</h2>
+          </div>
+          {TRADEOFFS.map(t=>(
+            <div key={t.key}>
+              <div className="flex justify-between font-grotesk text-sm font-600 mb-2"><span className={vals[t.key]<40?'text-sea':'text-slate'}>{t.left}</span><span className={vals[t.key]>60?'text-sea':'text-slate'}>{t.right}</span></div>
+              <input type="range" min="0" max="100" value={vals[t.key]} onChange={e=>setVals(v=>({...v,[t.key]:+e.target.value}))} className="w-full" style={{accentColor:'#2B4C6F'}}/>
+            </div>
+          ))}
+        </div>
+      </div>
+      <DoneBar text={text} label="Add priorities"/>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
