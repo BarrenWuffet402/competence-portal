@@ -211,13 +211,20 @@ function App(){
     catch(e){ setToast('Copy failed — use the download button'); }
     setTimeout(()=>setToast(''),2400);
   },[]);
-  const openStudio=useCallback(()=>{
+  const openStudio=useCallback((mode)=>{
     const txt = docRef.current ? docRef.current.innerText.trim() : '';
     try { if (txt) sessionStorage.setItem('cp-need', txt); } catch(e) {}
-    // pass via URL too (works even if sessionStorage is blocked), capped to keep the URL sane
-    const q = txt ? ('?need=' + encodeURIComponent(txt.slice(0, 1500))) : '';
-    location.href = './studio.html' + q;
+    // pass need via URL too (works even if sessionStorage is blocked), capped to keep the URL sane
+    const params = [];
+    if (mode) params.push('mode=' + mode);
+    if (txt) params.push('need=' + encodeURIComponent(txt.slice(0, 1500)));
+    location.href = './studio.html' + (params.length ? ('?' + params.join('&')) : '');
   },[]);
+  const STUDIO_OPTIONS = [
+    { id:'studio',    label:'AI coach studio',    sub:'Record a spec video, guided by AI', icon:'🎬' },
+    { id:'matchcard', label:'Instant matchcard',  sub:'See a fitting profile right now',   icon:'⚡' },
+    { id:'operator',  label:'Talk to an operator',sub:'Live video with a human',           icon:'🎥' },
+  ];
   const download=useCallback(()=>{
     const blob=new Blob([buildBrief()],{type:'text/plain'});
     const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='kompetansebehov.txt';
@@ -235,10 +242,31 @@ function App(){
         <div className="ml-auto flex items-center gap-2">
           <TranscribeButton target="doc" onText={insertSentence} onStart={()=>{}} />
           <button onClick={download} className="font-grotesk text-sm font-600 text-ink bg-black/5 hover:bg-black/10 rounded-lg px-3.5 py-2 flex items-center gap-2"><Paper/> Download</button>
-          <button onClick={openStudio} className="font-grotesk text-sm font-600 text-ink bg-amber/15 hover:bg-amber/25 rounded-lg px-3.5 py-2">Open Studio →</button>
+          <button onClick={()=>openStudio()} className="font-grotesk text-sm font-600 text-ink bg-amber/15 hover:bg-amber/25 rounded-lg px-3.5 py-2">Open Studio →</button>
           <button onClick={share} className="font-grotesk text-sm font-600 text-white bg-sea hover:brightness-110 rounded-lg px-3.5 py-2">Share need</button>
         </div>
       </header>
+
+      {/* THREE STUDIO OPTIONS — visible up front */}
+      <div className="shrink-0 border-b border-black/10 bg-black/[.02] px-5 sm:px-8 py-3">
+        <div className="flex items-center gap-2 mb-2">
+          <span className="font-grotesk text-[11px] tracking-[0.16em] uppercase text-slate">Bring it to life</span>
+          <span className="font-grotesk text-[11px] text-slate">— pick a way to share your need</span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          {STUDIO_OPTIONS.map(o=>(
+            <button key={o.id} onClick={()=>openStudio(o.id)}
+              className="group text-left rounded-xl border border-black/15 bg-paper hover:border-sea hover:shadow-sm transition px-4 py-3 flex items-start gap-3">
+              <span className="text-xl leading-none mt-0.5">{o.icon}</span>
+              <span className="min-w-0">
+                <span className="font-grotesk text-sm font-600 text-ink group-hover:text-sea block leading-none">{o.label}</span>
+                <span className="font-grotesk text-[12px] text-slate block mt-1">{o.sub}</span>
+              </span>
+              <span className="ml-auto self-center font-grotesk text-slate group-hover:text-sea">→</span>
+            </button>
+          ))}
+        </div>
+      </div>
 
       {/* ONE VIEW — 3 zones */}
       <main className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[300px_1fr_380px] divide-y lg:divide-y-0 lg:divide-x divide-black/10">

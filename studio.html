@@ -119,7 +119,8 @@ const fmt=s=>`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStar
 
 /* ───────── app ───────── */
 function App(){
-  const [mode,setMode]=useState('studio'); // studio | operator | matchcard
+  const initialMode=(()=>{ try{ const m=new URLSearchParams(location.search).get('mode'); if(['studio','matchcard','operator'].includes(m)) return m; }catch(e){} return 'studio'; })();
+  const [mode,setMode]=useState(initialMode); // studio | operator | matchcard
   // Pull the live requirement handed over from the workspace (URL ?need= or sessionStorage), else the sample.
   const initialNeed = (() => {
     try {
