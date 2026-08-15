@@ -211,6 +211,13 @@ function App(){
     catch(e){ setToast('Copy failed — use the download button'); }
     setTimeout(()=>setToast(''),2400);
   },[]);
+  const openStudio=useCallback(()=>{
+    const txt = docRef.current ? docRef.current.innerText.trim() : '';
+    try { if (txt) sessionStorage.setItem('cp-need', txt); } catch(e) {}
+    // pass via URL too (works even if sessionStorage is blocked), capped to keep the URL sane
+    const q = txt ? ('?need=' + encodeURIComponent(txt.slice(0, 1500))) : '';
+    location.href = './studio.html' + q;
+  },[]);
   const download=useCallback(()=>{
     const blob=new Blob([buildBrief()],{type:'text/plain'});
     const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='kompetansebehov.txt';
@@ -228,6 +235,7 @@ function App(){
         <div className="ml-auto flex items-center gap-2">
           <TranscribeButton target="doc" onText={insertSentence} onStart={()=>{}} />
           <button onClick={download} className="font-grotesk text-sm font-600 text-ink bg-black/5 hover:bg-black/10 rounded-lg px-3.5 py-2 flex items-center gap-2"><Paper/> Download</button>
+          <button onClick={openStudio} className="font-grotesk text-sm font-600 text-ink bg-amber/15 hover:bg-amber/25 rounded-lg px-3.5 py-2">Open Studio →</button>
           <button onClick={share} className="font-grotesk text-sm font-600 text-white bg-sea hover:brightness-110 rounded-lg px-3.5 py-2">Share need</button>
         </div>
       </header>

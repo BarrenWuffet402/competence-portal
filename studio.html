@@ -120,7 +120,18 @@ const fmt=s=>`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStar
 /* ───────── app ───────── */
 function App(){
   const [mode,setMode]=useState('studio'); // studio | operator | matchcard
-  const [need]=useState(SEED);
+  // Pull the live requirement handed over from the workspace (URL ?need= or sessionStorage), else the sample.
+  const initialNeed = (() => {
+    try {
+      const u = new URLSearchParams(location.search).get('need');
+      if (u && u.trim()) return decodeURIComponent(u);
+      const ss = sessionStorage.getItem('cp-need');
+      if (ss && ss.trim()) return ss;
+    } catch (e) {}
+    return SEED;
+  })();
+  const [need] = useState(initialNeed);
+  const fromWorkspace = need !== SEED;
   const results=detect(need);
   const gaps=CHECKS.filter(c=>!(results[c.key]&&results[c.key].covered));
   const covered=CHECKS.filter(c=>results[c.key]&&results[c.key].covered);
@@ -135,6 +146,10 @@ function App(){
       <header className="shrink-0 border-b border-black/10 px-5 sm:px-8 py-4">
         <div className="font-grotesk text-[11px] tracking-[0.18em] uppercase text-slate">Studio</div>
         <h1 className="font-grotesk text-lg sm:text-xl font-600 leading-tight">Bring your need to life — coach, connect, or match.</h1>
+        {fromWorkspace && <div className="mt-2 font-grotesk text-[12px] text-good">✓ Using the requirement from your workspace.</div>}
+        <div className="mt-1 flex items-center gap-3">
+          <a href="./index.html" className="font-grotesk text-[12px] text-sea hover:underline">← Back to workspace</a>
+        </div>
         <div className="mt-3 flex flex-wrap gap-2">
           {tabs.map(t=>(
             <button key={t.id} onClick={()=>setMode(t.id)}
