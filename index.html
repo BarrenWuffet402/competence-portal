@@ -251,6 +251,16 @@ function App(){
     { id:'matchcard', label:'Instant matchcard',  sub:'See a fitting profile right now',   icon:'⚡' },
     { id:'operator',  label:'Talk to an operator',sub:'Live video with a human',           icon:'🎥' },
   ];
+  const CAPTURE_OPTIONS = [
+    { id:'paste',    label:'Smart paste',        sub:'Paste an old ad or email',       icon:'📋' },
+    { id:'convo',    label:'One question at a time',sub:'Calm guided flow',             icon:'💬' },
+    { id:'meter',    label:'Live match meter',    sub:'Watch profiles unlock',          icon:'📈' },
+    { id:'template', label:'From a template',     sub:'Pick a persona, then tweak',     icon:'🗂️' },
+    { id:'voice',    label:'Voice interview',     sub:'Answer aloud',                   icon:'🎙️' },
+    { id:'swipe',    label:'Swipe the skills',    sub:'Must / nice / skip',             icon:'👆' },
+    { id:'timer',    label:'60-second brief',     sub:'Beat the clock',                 icon:'⏱️' },
+    { id:'sliders',  label:'Trade-off sliders',   sub:'Balance what competes',          icon:'🎚️' },
+  ];
   const download=useCallback(()=>{
     const blob=new Blob([buildBrief()],{type:'text/plain'});
     const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='kompetansebehov.txt';
@@ -268,7 +278,7 @@ function App(){
         <div className="ml-auto flex items-center gap-2">
           <TranscribeButton target="doc" onText={insertSentence} onStart={()=>{}} />
           <button onClick={download} className="font-grotesk text-sm font-600 text-ink bg-black/5 hover:bg-black/10 rounded-lg px-3.5 py-2 flex items-center gap-2"><Paper/> Download</button>
-          <a href="./capture.html" className="font-grotesk text-sm font-600 text-ink bg-black/5 hover:bg-black/10 rounded-lg px-3.5 py-2">8 ways to capture</a>
+          <a href="./capture.html" className="font-grotesk text-sm font-600 text-ink bg-black/5 hover:bg-black/10 rounded-lg px-3.5 py-2">All methods</a>
           <button onClick={()=>openStudio()} className="font-grotesk text-sm font-600 text-ink bg-amber/15 hover:bg-amber/25 rounded-lg px-3.5 py-2">Open Studio →</button>
           <button onClick={share} className="font-grotesk text-sm font-600 text-white bg-sea hover:brightness-110 rounded-lg px-3.5 py-2">Share need</button>
         </div>
@@ -291,6 +301,24 @@ function App(){
               </span>
               <span className="ml-auto self-center font-grotesk text-slate group-hover:text-sea">→</span>
             </button>
+          ))}
+        </div>
+      </div>
+
+      {/* EIGHT CAPTURE METHODS — visible up front */}
+      <div className="shrink-0 border-b border-black/10 bg-black/[.02] px-5 sm:px-8 py-3">
+        <div className="flex items-center gap-2 mb-2">
+          <span className="font-grotesk text-[11px] tracking-[0.16em] uppercase text-slate">Capture your need</span>
+          <span className="font-grotesk text-[11px] text-slate">— 8 quick ways, or just type below</span>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
+          {CAPTURE_OPTIONS.map(o=>(
+            <a key={o.id} href={"./capture.html?m="+o.id}
+              className="group text-left rounded-xl border border-black/12 bg-paper hover:border-sea hover:shadow-sm transition px-3 py-2.5 flex flex-col gap-1">
+              <span className="text-lg leading-none">{o.icon}</span>
+              <span className="font-grotesk text-[12.5px] font-600 text-ink group-hover:text-sea leading-tight">{o.label}</span>
+              <span className="font-grotesk text-[10.5px] text-slate leading-snug">{o.sub}</span>
+            </a>
           ))}
         </div>
       </div>
