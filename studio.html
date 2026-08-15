@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Studio — coach, connect, match</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config={theme:{extend:{
+    colors:{paper:'#FBFBF9',ink:'#141B22',sea:'#2B4C6F',amber:'#C97B2E',slate:'#8A96A3',good:'#2F855A'},
+    fontFamily:{grotesk:['"Space Grotesk"','system-ui','sans-serif'],serif:['"Newsreader"','Georgia','serif']}
+  }}};
+</script>
+<style>
+  html,body,#root{height:100%} body{background:#FBFBF9;color:#141B22}
+  .scroll{scrollbar-width:thin;scrollbar-color:#c9cdd3 transparent}
+  .scroll::-webkit-scrollbar{width:8px}.scroll::-webkit-scrollbar-thumb{background:#d6d9dd;border-radius:8px}
+  :focus-visible{outline:2px solid #2B4C6F;outline-offset:2px}
+  .recdot{width:9px;height:9px;border-radius:50%;background:#C97B2E;display:inline-block}
+  @media (prefers-reduced-motion:no-preference){.recdot{animation:blink 1.4s ease-in-out infinite}}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+  .meter{display:block;width:100%;height:46px;background:#141B22}
+  .promptin{ animation:promptin .5s cubic-bezier(.22,.61,.36,1) }
+  @keyframes promptin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){.promptin{animation:none}}
+  .cardflip{ animation:flip .6s cubic-bezier(.22,.61,.36,1) }
+  @keyframes flip{from{opacity:0;transform:rotateY(14deg) translateY(8px)}to{opacity:1;transform:none}}
+  .teleprompter{ text-shadow:0 1px 6px rgba(0,0,0,.6) }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.25.6/babel.min.js"></script>
+<script type="text/babel" data-presets="react">
+const {useState,useRef,useEffect,useCallback}=React;
+
+/* ───────── shared domain ───────── */
+const CITIES=['Oslo','Bergen','Trondheim','Stavanger','Tromsø','Drammen','Fornebu','Lysaker'];
+const SEED="Vi ser etter en senior backend-utvikler til et kundeprosjekt i finanssektoren. Prosjektet moderniserer en monolitt til en skybasert, hendelsesdrevet betalingsplattform. Kandidaten må ha erfaring med Java, Spring Boot, Kubernetes og Kafka. Arbeidssted er Oslo, hybrid arbeidsform.";
+const CHECKS=[
+  {key:'role',label:'Role'},{key:'mustHave',label:'Must have'},{key:'startDate',label:'Start date'},
+  {key:'location',label:'Location'},{key:'mode',label:'Work mode'},{key:'workload',label:'Workload'},
+  {key:'duration',label:'Duration'},{key:'goodToHave',label:'Good to have'},{key:'projectDesc',label:'Project'},
+  {key:'applyBefore',label:'Apply before'},{key:'process',label:'Process'},{key:'sellingPoint',label:'Selling point'},
+];
+// open-ended, video-friendly coaching prompts per gap
+const COACH={
+  role:"Picture the person you need. In one sentence, who are they and what will they own?",
+  mustHave:"Name the two or three skills you absolutely won't compromise on — and why they matter here.",
+  startDate:"When do you need them in the room? Is there a hard date driving it?",
+  location:"Where does the work happen — which office or city, and does that matter to you?",
+  mode:"Walk me through a typical week. On-site, hybrid, or fully remote?",
+  workload:"How much of their time do you need — full-time, or a set percentage?",
+  duration:"How long is this engagement, realistically? Any chance of extension?",
+  goodToHave:"Beyond the essentials, what would make you say ‘this is the one’?",
+  projectDesc:"Tell the story of the project. What are you building, and why now?",
+  applyBefore:"When do you want to be talking to candidates by?",
+  process:"What happens after they apply? Describe the steps you'll run.",
+  sellingPoint:"Sell it. Why would a great consultant be excited to join this?",
+};
+// synthetic anonymous consultant bench for the matchcard
+const POOL=[
+  {t:'Senior Backend Consultant',yrs:9,city:'Oslo',wk:2,rate:'1100–1200',skills:['Java','Spring Boot','Kubernetes','Kafka'],mode:'Hybrid'},
+  {t:'Cloud Platform Engineer',yrs:7,city:'Oslo',wk:1,rate:'1000–1100',skills:['Kubernetes','AWS','Terraform','Go'],mode:'Remote'},
+  {t:'Fullstack Developer',yrs:6,city:'Bergen',wk:2,rate:'900–1000',skills:['TypeScript','React','Node','PostgreSQL'],mode:'Hybrid'},
+  {t:'Data Engineer',yrs:8,city:'Oslo',wk:3,rate:'1050–1200',skills:['Python','Kafka','Spark','Snowflake'],mode:'Remote'},
+  {t:'Security Architect',yrs:12,city:'Trondheim',wk:4,rate:'1300–1500',skills:['ISO27001','ThreatModeling','Cloud','IAM'],mode:'Hybrid'},
+  {t:'Senior Frontend Engineer',yrs:7,city:'Oslo',wk:2,rate:'950–1050',skills:['React','TypeScript','Design Systems','a11y'],mode:'Hybrid'},
+];
+const SKILL_HINTS=['java','spring','kubernetes','kafka','aws','terraform','go','typescript','react','node','postgres','python','spark','snowflake','iso27001','security','cloud','iam','design'];
+
+/* ───────── heuristics ───────── */
+const clean=s=>(s||'').replace(/\s+/g,' ').trim();
+const cityRe=new RegExp('\\b('+CITIES.join('|')+')\\b','i');
+const dateRe=/(\b\d{1,2}\.\s?(?:jan|feb|mar|apr|mai|jun|jul|aug|sep|okt|nov|des)[a-zæøå]*|\bq[1-4]\b|\b\d{1,2}[.\/]\d{1,2})/i;
+function detect(text){
+  const low=text.toLowerCase(),words=(text.trim().match(/\S+/g)||[]).length,r={};
+  const set=(k,c,v)=>r[k]={covered:!!c,value:c?(v||'✓'):null};
+  const roleM=text.match(/((?:senior|junior|lead|principal)\s+)?(back-?end|front-?end|full-?stack|cloud|data|sikkerhets?)?[- ]?(utvikler|developer|ingeniør|engineer|arkitekt|architect|konsulent|consultant|designer|tester|devops|prosjektleder|analytiker)\w*/i);
+  set('role',roleM,roleM&&clean(roleM[0]));
+  set('projectDesc',/(prosjekt|system|plattform|løsning|migrer|moderniser|bygge)/i.test(low)&&words>20,'Beskrevet');
+  set('mustHave',/(må ha|krav|must have|obligatorisk|erfaring med)/i.test(low),'Spesifisert');
+  set('goodToHave',/(bør ha|nice to have|ønskelig|en fordel|pluss om)/i.test(low),'Spesifisert');
+  const cm=text.match(cityRe);set('location',cm,cm&&cm[1]);
+  let mode=/hybrid/i.test(low)?'Hybrid':/(remote|hjemmekontor)/i.test(low)?'Remote':/(on-?site|på kontoret)/i.test(low)?'Onsite':null;set('mode',mode,mode);
+  const pct=text.match(/(\d{1,3})\s?%/);set('workload',pct||/(heltid|fulltid)/i.test(low),pct?pct[1]+'%':(/(heltid|fulltid)/i.test(low)?'Heltid':null));
+  let start=/(snarest|umiddelbart)/i.test(low)?'Snarest':((/(oppstart|starter|tiltredelse)/i.test(low)&&dateRe.test(text))?(text.match(dateRe)||[])[0]:null);set('startDate',start,start&&clean(start));
+  set('applyBefore',/(søknadsfrist|frist|deadline|søk innen)/i.test(low),'Satt');
+  const dm=text.match(/(\d+)\s?(mnd|måneder|month|år)/i);set('duration',dm||/(varighet|løpetid|forlengelse)/i.test(low),dm?clean(dm[0]):(/(varighet|løpetid)/i.test(low)?'Angitt':null));
+  set('process',/(intervju|prosess|neste steg|kundemøte|referanser)/i.test(low),'Beskrevet');
+  set('sellingPoint',/(hvorfor jobbe|vi tilbyr|du får|spennende|fagmiljø|attraktiv)/i.test(low),'Angitt');
+  return r;
+}
+function skillsIn(text){ const low=text.toLowerCase(); return SKILL_HINTS.filter(s=>low.includes(s)); }
+function bestMatch(text){
+  const wanted=skillsIn(text), city=(text.match(cityRe)||[])[1];
+  let best=null,bestScore=-1;
+  POOL.forEach(p=>{
+    const ps=p.skills.map(s=>s.toLowerCase());
+    let score=wanted.filter(w=>ps.some(s=>s.includes(w)||w.includes(s))).length*2;
+    if(city&&p.city.toLowerCase()===city.toLowerCase())score+=2;
+    if(/hybrid/i.test(text)&&p.mode==='Hybrid')score+=1;
+    if(score>bestScore){bestScore=score;best=p;}
+  });
+  const maxSkillScore=Math.max(1,wanted.length*2);
+  const pct=Math.min(96,Math.round((bestScore/(maxSkillScore+3))*100)+40);
+  return {p:best,pct,wanted};
+}
+
+/* ───────── icons ───────── */
+const Mic=({s=18})=>(<svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="8" y1="21" x2="16" y2="21"/></svg>);
+const Cam=({s=18})=>(<svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>);
+const fmt=s=>`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+
+/* ───────── app ───────── */
+function App(){
+  const [mode,setMode]=useState('studio'); // studio | operator | matchcard
+  const [need]=useState(SEED);
+  const results=detect(need);
+  const gaps=CHECKS.filter(c=>!(results[c.key]&&results[c.key].covered));
+  const covered=CHECKS.filter(c=>results[c.key]&&results[c.key].covered);
+
+  const tabs=[
+    {id:'studio',label:'AI coach studio',sub:'Record a spec video, guided'},
+    {id:'matchcard',label:'Instant matchcard',sub:'See a fitting profile now'},
+    {id:'operator',label:'Talk to an operator',sub:'Live video with a human'},
+  ];
+  return (
+    <div className="h-screen flex flex-col bg-paper">
+      <header className="shrink-0 border-b border-black/10 px-5 sm:px-8 py-4">
+        <div className="font-grotesk text-[11px] tracking-[0.18em] uppercase text-slate">Studio</div>
+        <h1 className="font-grotesk text-lg sm:text-xl font-600 leading-tight">Bring your need to life — coach, connect, or match.</h1>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {tabs.map(t=>(
+            <button key={t.id} onClick={()=>setMode(t.id)}
+              className={"text-left rounded-xl px-4 py-2.5 border transition "+(mode===t.id?'bg-sea text-white border-sea':'bg-paper border-black/15 hover:border-sea')}>
+              <div className="font-grotesk text-sm font-600 leading-none">{t.label}</div>
+              <div className={"font-grotesk text-[11px] mt-1 "+(mode===t.id?'text-white/80':'text-slate')}>{t.sub}</div>
+            </button>
+          ))}
+        </div>
+      </header>
+      <main className="flex-1 min-h-0">
+        {mode==='studio'   && <CoachStudio gaps={gaps} covered={covered} />}
+        {mode==='matchcard'&& <Matchcard need={need} />}
+        {mode==='operator' && <Operator />}
+      </main>
+    </div>
+  );
+}
+
+/* ═══════ OPTION 1 — AI Coach Media Studio (fully functional) ═══════ */
+function CoachStudio({gaps,covered}){
+  const videoRef=useRef(null),canvasRef=useRef(null);
+  const streamRef=useRef(null),mrRef=useRef(null),chunksRef=useRef([]);
+  const acRef=useRef(null),rafRef=useRef(null),timerRef=useRef(null),tsRef=useRef(0);
+  const [status,setStatus]=useState('init'); // init|live|recording|denied|nodev
+  const [elapsed,setElapsed]=useState(0);
+  const [clips,setClips]=useState([]);
+  const clipsRef=useRef([]); clipsRef.current=clips;
+  const [pi,setPi]=useState(0);
+
+  // coaching prompts inferred from missing data (gaps first, then a couple of depth prompts)
+  const prompts = (gaps.length?gaps:covered).map(g=>COACH[g.key]).filter(Boolean);
+  const promptList = prompts.length?prompts:["Tell us, in your own words, who you're looking for and why it matters."];
+
+  const draw=useCallback(()=>{
+    const cv=canvasRef.current,ctx=cv&&cv.getContext('2d'),an=acRef.current&&acRef.current._an;
+    if(!ctx||!an){rafRef.current=requestAnimationFrame(draw);return;}
+    const buf=new Uint8Array(an.fftSize); an.getByteTimeDomainData(buf);
+    const w=cv.width,h=cv.height; ctx.clearRect(0,0,w,h); ctx.fillStyle='#141B22'; ctx.fillRect(0,0,w,h);
+    ctx.lineWidth=2; ctx.strokeStyle='#C97B2E'; ctx.beginPath();
+    const sl=w/buf.length; for(let i=0;i<buf.length;i++){const v=buf[i]/128,y=v*h/2,x=i*sl; i?ctx.lineTo(x,y):ctx.moveTo(x,y);} ctx.stroke();
+    rafRef.current=requestAnimationFrame(draw);
+  },[]);
+  const init=useCallback(async()=>{
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){setStatus('nodev');return;}
+    try{
+      const st=await navigator.mediaDevices.getUserMedia({video:true,audio:true});
+      streamRef.current=st; if(videoRef.current)videoRef.current.srcObject=st;
+      const AC=window.AudioContext||window.webkitAudioContext; const ac=new AC(); acRef.current=ac;
+      const src=ac.createMediaStreamSource(st),an=ac.createAnalyser(); an.fftSize=1024; src.connect(an); ac._an=an;
+      cancelAnimationFrame(rafRef.current); rafRef.current=requestAnimationFrame(draw); setStatus('live');
+    }catch(e){ setStatus(e&&e.name==='NotFoundError'?'nodev':'denied'); }
+  },[draw]);
+  useEffect(()=>{ init(); return ()=>{
+    cancelAnimationFrame(rafRef.current); clearInterval(timerRef.current);
+    if(mrRef.current&&mrRef.current.state!=='inactive'){try{mrRef.current.stop();}catch(e){}}
+    if(streamRef.current)streamRef.current.getTracks().forEach(t=>t.stop());
+    if(acRef.current){try{acRef.current.close();}catch(e){}}
+    clipsRef.current.forEach(c=>URL.revokeObjectURL(c.url));
+  }; },[init]);
+
+  const pickMime=()=>{for(const m of['video/webm;codecs=vp9,opus','video/webm','video/mp4'])if(window.MediaRecorder&&MediaRecorder.isTypeSupported(m))return m;return'';};
+  const startRec=()=>{
+    if(!streamRef.current||status!=='live')return;
+    const mime=pickMime(); let mr; try{mr=new MediaRecorder(streamRef.current,mime?{mimeType:mime}:undefined);}catch(e){mr=new MediaRecorder(streamRef.current);}
+    mrRef.current=mr; chunksRef.current=[];
+    mr.ondataavailable=e=>{if(e.data&&e.data.size)chunksRef.current.push(e.data);};
+    mr.onstop=()=>{const blob=new Blob(chunksRef.current,{type:mime||'video/webm'});const url=URL.createObjectURL(blob);const dur=Math.round((Date.now()-tsRef.current)/1000);setClips(cs=>[{id:Date.now(),url,dur,size:blob.size},...cs]);};
+    mr.start(); tsRef.current=Date.now(); setElapsed(0); setStatus('recording'); timerRef.current=setInterval(()=>setElapsed(e=>e+1),1000);
+  };
+  const stopRec=()=>{clearInterval(timerRef.current);if(mrRef.current&&mrRef.current.state!=='inactive'){try{mrRef.current.stop();}catch(e){}}setStatus('live');};
+  const del=id=>setClips(cs=>{const c=cs.find(x=>x.id===id);if(c)URL.revokeObjectURL(c.url);return cs.filter(x=>x.id!==id);});
+
+  return (
+    <div className="h-full grid grid-cols-1 lg:grid-cols-[1fr_360px] divide-y lg:divide-y-0 lg:divide-x divide-black/10">
+      {/* stage */}
+      <div className="scroll overflow-y-auto p-5 sm:p-7">
+        <div className="relative rounded-2xl overflow-hidden bg-ink aspect-video max-w-3xl mx-auto shadow-lg">
+          {(status==='denied'||status==='nodev'||status==='init')&&(
+            <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-6 gap-2 text-paper/85">
+              <Cam s={26}/>
+              <p className="font-grotesk text-sm">{status==='denied'?'Camera or mic blocked. Allow access and try again.':status==='nodev'?'No camera or mic found on this device.':'Requesting camera…'}</p>
+              {(status==='denied'||status==='nodev')&&<button onClick={init} className="mt-1 font-grotesk text-[13px] font-600 text-ink bg-paper rounded-md px-3 py-1.5">Try again</button>}
+            </div>
+          )}
+          <video ref={videoRef} muted autoPlay playsInline className="w-full h-full object-cover" style={{transform:'scaleX(-1)',visibility:(status==='live'||status==='recording')?'visible':'hidden'}}/>
+          {/* teleprompter overlay */}
+          {(status==='live'||status==='recording')&&(
+            <div className="absolute inset-x-0 bottom-0 p-5 bg-gradient-to-t from-black/70 to-transparent">
+              <div key={pi} className="promptin teleprompter text-paper font-serif text-lg sm:text-2xl leading-snug max-w-2xl">{promptList[pi%promptList.length]}</div>
+              <div className="mt-2 font-grotesk text-[11px] text-paper/70">Coach prompt {(pi%promptList.length)+1} of {promptList.length} · inferred from what's still missing</div>
+            </div>
+          )}
+          {status==='recording'&&<div className="absolute top-3 left-3 flex items-center gap-1.5 bg-black/45 rounded-full px-2.5 py-1"><span className="recdot"/><span className="font-grotesk text-[12px] text-paper tabular-nums">{fmt(elapsed)}</span></div>}
+        </div>
+        <canvas ref={canvasRef} width="768" height="46" className="meter mt-3 rounded max-w-3xl mx-auto border border-black/10"/>
+        <div className="max-w-3xl mx-auto mt-4 flex flex-wrap gap-2 items-center">
+          {status!=='recording'
+            ? <button onClick={startRec} disabled={status!=='live'} className="font-grotesk text-sm font-600 text-white bg-sea rounded-lg px-4 py-2.5 hover:brightness-110 disabled:opacity-40">Start recording</button>
+            : <button onClick={stopRec} className="font-grotesk text-sm font-600 text-white bg-amber rounded-lg px-4 py-2.5">Stop</button>}
+          <button onClick={()=>setPi(p=>p+1)} className="font-grotesk text-sm font-600 text-ink bg-black/5 hover:bg-black/10 rounded-lg px-4 py-2.5">Next prompt →</button>
+          <button onClick={()=>setPi(p=>(p-1+promptList.length)%promptList.length)} className="font-grotesk text-sm text-slate hover:text-ink rounded-lg px-3 py-2.5">Back</button>
+        </div>
+      </div>
+      {/* coach + clips */}
+      <div className="scroll overflow-y-auto p-5">
+        <div className="font-grotesk text-[11px] tracking-[0.16em] uppercase text-slate mb-2">Your coach</div>
+        <p className="font-grotesk text-[13.5px] text-ink leading-snug mb-4">I built {promptList.length} question{promptList.length>1?'s':''} from what your requirement is still missing. Answer them to camera — I'll keep you on track.</p>
+        <ol className="space-y-2 mb-6">
+          {(gaps.length?gaps:covered).slice(0,8).map((g,i)=>(
+            <li key={g.key} className={"flex gap-2.5 font-grotesk text-[13px] leading-snug rounded-lg px-2.5 py-2 "+(i===(pi%promptList.length)?'bg-sea/10 border border-sea/30':'')}>
+              <span className="text-slate tabular-nums">{i+1}.</span><span className="text-ink">{COACH[g.key]||'Tell us more.'}</span>
+            </li>
+          ))}
+        </ol>
+        <div className="font-grotesk text-[11px] tracking-[0.16em] uppercase text-slate mb-2">Clips</div>
+        {clips.length===0&&<p className="font-grotesk text-[13px] text-slate">No takes yet. Record one and it appears here.</p>}
+        <ul className="space-y-3">
+          {clips.map(c=>(
+            <li key={c.id} className="border border-black/10 rounded-lg p-2.5">
+              <video src={c.url} controls className="w-full rounded"/>
+              <div className="mt-2 flex items-center justify-between font-grotesk text-[12px] text-slate">
+                <span>{fmt(c.dur)} · {(c.size/1048576).toFixed(1)} MB</span>
+                <span className="flex gap-3"><a href={c.url} download={"spec-"+c.id+".webm"} className="text-sea hover:underline">Download</a><button onClick={()=>del(c.id)} className="text-amber hover:underline">Delete</button></span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+/* ═══════ OPTION 3 — Instant anonymous Matchcard (fully functional) ═══════ */
+function Matchcard({need}){
+  const [revealed,setRevealed]=useState(false);
+  const {p,pct,wanted}=bestMatch(need);
+  useEffect(()=>{const t=setTimeout(()=>setRevealed(true),400);return()=>clearTimeout(t);},[]);
+  return (
+    <div className="h-full scroll overflow-y-auto grid place-items-center p-6">
+      <div className="w-full max-w-md">
+        <div className="text-center mb-4">
+          <div className="font-grotesk text-[11px] tracking-[0.16em] uppercase text-slate">Instant match</div>
+          <p className="font-grotesk text-sm text-slate mt-1">Anonymous profile from our bench, matched to your need in real time.</p>
+        </div>
+        {!revealed
+          ? <div className="rounded-2xl border border-black/10 bg-black/[.03] h-72 grid place-items-center"><span className="font-grotesk text-slate text-sm">Matching…</span></div>
+          : (
+          <div className="cardflip rounded-2xl border border-black/10 bg-white shadow-lg overflow-hidden">
+            <div className="bg-ink text-paper px-6 py-5 flex items-center gap-4">
+              <div className="w-14 h-14 rounded-full bg-sea grid place-items-center text-xl font-700 font-grotesk">?</div>
+              <div>
+                <div className="font-grotesk text-lg font-600 leading-tight">{p.t}</div>
+                <div className="font-grotesk text-[12px] text-paper/70">{p.yrs} yrs · {p.city} · {p.mode} · available in ~{p.wk} wk</div>
+              </div>
+              <div className="ml-auto text-right">
+                <div className="font-grotesk text-2xl font-700 text-amber leading-none">{pct}%</div>
+                <div className="font-grotesk text-[10px] text-paper/60 uppercase tracking-wide">match</div>
+              </div>
+            </div>
+            <div className="px-6 py-5">
+              <div className="font-grotesk text-[11px] tracking-[0.14em] uppercase text-slate mb-2">Core skills</div>
+              <div className="flex flex-wrap gap-2 mb-4">
+                {p.skills.map(s=>{const hit=wanted.some(w=>s.toLowerCase().includes(w)||w.includes(s.toLowerCase()));return <span key={s} className={"font-grotesk text-[12.5px] font-600 rounded-full px-3 py-1 "+(hit?'bg-sea text-white':'bg-black/5 text-ink')}>{s}</span>;})}
+              </div>
+              <div className="font-grotesk text-[11px] tracking-[0.14em] uppercase text-slate mb-1">Indicative rate</div>
+              <div className="font-grotesk text-sm text-ink mb-4">€{p.rate} / day <span className="text-slate">· indicative</span></div>
+              <div className="flex gap-2">
+                <button onClick={()=>alert('Stub: a real request would notify a consultant partner to unlock this profile.')} className="flex-1 font-grotesk text-sm font-600 text-white bg-sea rounded-lg px-4 py-2.5 hover:brightness-110">Request this profile</button>
+                <button onClick={()=>setRevealed(false)||setTimeout(()=>setRevealed(true),350)} className="font-grotesk text-sm font-600 text-ink bg-black/5 hover:bg-black/10 rounded-lg px-4 py-2.5">Reshuffle</button>
+              </div>
+              <p className="font-grotesk text-[11px] text-slate mt-3">Identity stays hidden until you and the consultant both agree to connect.</p>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ═══════ OPTION 2 — Live operator (honest stub) ═══════ */
+function Operator(){
+  const videoRef=useRef(null),streamRef=useRef(null);
+  const [status,setStatus]=useState('idle'); // idle|preview|denied|nodev|queued
+  const [email,setEmail]=useState('');
+  const start=async()=>{
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){setStatus('nodev');return;}
+    try{const st=await navigator.mediaDevices.getUserMedia({video:true,audio:true});streamRef.current=st;if(videoRef.current)videoRef.current.srcObject=st;setStatus('preview');}
+    catch(e){setStatus(e&&e.name==='NotFoundError'?'nodev':'denied');}
+  };
+  useEffect(()=>()=>{if(streamRef.current)streamRef.current.getTracks().forEach(t=>t.stop());},[]);
+  return (
+    <div className="h-full scroll overflow-y-auto grid place-items-center p-6">
+      <div className="w-full max-w-xl text-center">
+        <div className="font-grotesk text-[11px] tracking-[0.16em] uppercase text-slate">Talk to an operator</div>
+        <h2 className="font-grotesk text-xl font-600 mt-1 mb-2">Meet a real person, face to face.</h2>
+        <p className="font-grotesk text-sm text-slate mb-5 max-w-md mx-auto">A live video call with a consultant partner who helps shape your need on the spot. This needs a scheduled human — so here it's a real camera check + a request, not a fake call.</p>
+        <div className="rounded-2xl overflow-hidden bg-ink aspect-video shadow-lg mb-4">
+          {status==='idle'&&<div className="h-full grid place-items-center text-paper/80"><button onClick={start} className="font-grotesk text-sm font-600 text-ink bg-paper rounded-lg px-4 py-2.5 flex items-center gap-2"><Cam/> Check my camera</button></div>}
+          {(status==='denied'||status==='nodev')&&<div className="h-full grid place-items-center text-paper/85 px-6 text-center font-grotesk text-sm">{status==='denied'?'Camera or mic blocked. Allow access to test your setup.':'No camera or mic found.'}</div>}
+          <video ref={videoRef} muted autoPlay playsInline className="w-full h-full object-cover" style={{transform:'scaleX(-1)',display:status==='preview'?'block':'none'}}/>
+        </div>
+        {status==='preview'&&<p className="font-grotesk text-[12px] text-good mb-4">✓ Your camera and mic work — you're ready for a call.</p>}
+        {status!=='queued'
+          ? <div className="flex gap-2 max-w-md mx-auto">
+              <input value={email} onChange={e=>setEmail(e.target.value)} placeholder="Work email for the invite" className="flex-1 font-grotesk text-sm bg-black/[.03] border border-black/15 rounded-lg px-3 py-2.5 focus:border-sea"/>
+              <button onClick={()=>{if(/.+@.+\..+/.test(email))setStatus('queued');}} disabled={!/.+@.+\..+/.test(email)} className="font-grotesk text-sm font-600 text-white bg-sea rounded-lg px-4 py-2.5 disabled:opacity-40">Request a call</button>
+            </div>
+          : <div className="font-grotesk text-sm text-ink bg-good/10 border border-good/30 rounded-lg px-4 py-3 max-w-md mx-auto">✓ Request received (stub). A partner would confirm a slot at <b>{email}</b>. Wiring this to a real calendar + WebRTC bridge is the next step.</div>}
+        <p className="font-grotesk text-[11px] text-slate mt-4">Why a stub? A live call needs a signaling server and a human online — impossible on a static page alone. The camera check above is 100% real.</p>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
