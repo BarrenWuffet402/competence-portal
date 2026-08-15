@@ -65,12 +65,48 @@ const COACH={
 };
 // synthetic anonymous consultant bench for the matchcard
 const POOL=[
-  {t:'Senior Backend Consultant',yrs:9,city:'Oslo',wk:2,rate:'1100–1200',skills:['Java','Spring Boot','Kubernetes','Kafka'],mode:'Hybrid'},
-  {t:'Cloud Platform Engineer',yrs:7,city:'Oslo',wk:1,rate:'1000–1100',skills:['Kubernetes','AWS','Terraform','Go'],mode:'Remote'},
-  {t:'Fullstack Developer',yrs:6,city:'Bergen',wk:2,rate:'900–1000',skills:['TypeScript','React','Node','PostgreSQL'],mode:'Hybrid'},
-  {t:'Data Engineer',yrs:8,city:'Oslo',wk:3,rate:'1050–1200',skills:['Python','Kafka','Spark','Snowflake'],mode:'Remote'},
-  {t:'Security Architect',yrs:12,city:'Trondheim',wk:4,rate:'1300–1500',skills:['ISO27001','ThreatModeling','Cloud','IAM'],mode:'Hybrid'},
-  {t:'Senior Frontend Engineer',yrs:7,city:'Oslo',wk:2,rate:'950–1050',skills:['React','TypeScript','Design Systems','a11y'],mode:'Hybrid'},
+  {t:'Senior Backend Consultant',yrs:9,city:'Oslo',wk:2,rate:'1100–1200',mode:'Hybrid',
+   skills:['Java','Spring Boot','Kubernetes','Kafka','PostgreSQL','Microservices'],
+   industries:['Finans','Betaling','Offentlig'],languages:['Norsk (morsmål)','Engelsk (flytende)'],
+   certs:['CKA — Certified Kubernetes Administrator','Oracle Certified Java Professional'],
+   bio:'Bygger robuste, hendelsesdrevne backends for regulerte bransjer. Trives som teknisk anker i tverrfaglige team og hever kodekvaliteten rundt seg.',
+   highlights:['Ledet migrering av betalingsmonolitt til event-drevet plattform (12 team-mnd)','Innførte CI/CD som kuttet leveringstid 60%','Mentor for 4 juniorutviklere'],
+   notice:'2 uker',workloadMax:'100%',seniority:'Senior'},
+  {t:'Cloud Platform Engineer',yrs:7,city:'Oslo',wk:1,rate:'1000–1100',mode:'Remote',
+   skills:['Kubernetes','AWS','Terraform','Go','GitOps','Observability'],
+   industries:['SaaS','Telekom','Scale-up'],languages:['Norsk (morsmål)','Engelsk (flytende)'],
+   certs:['AWS Solutions Architect — Professional','HashiCorp Terraform Associate'],
+   bio:'Platform engineer med fokus på selvbetjente plattformer og utvikleropplevelse. Automatiserer alt som kan automatiseres.',
+   highlights:['Bygde intern developer platform brukt av 60+ utviklere','Reduserte skykostnader 35% via rett-dimensjonering','On-call-kultur fra kaos til < 1 hendelse/uke'],
+   notice:'Tilgjengelig nå',workloadMax:'100%',seniority:'Senior'},
+  {t:'Fullstack Developer',yrs:6,city:'Bergen',wk:2,rate:'900–1000',mode:'Hybrid',
+   skills:['TypeScript','React','Node','PostgreSQL','GraphQL','Next.js'],
+   industries:['E-handel','Media','Oppstart'],languages:['Norsk (morsmål)','Engelsk (flytende)'],
+   certs:['Meta Front-End Professional'],
+   bio:'Produktnær fullstack-utvikler som leverer helhetlige features fra database til UI. Sterk på DX og tilgjengelighet.',
+   highlights:['Lanserte ny checkout som løftet konvertering 18%','Eide designsystem brukt på tvers av 3 produkter','Rask prototyping i tett dialog med produkt'],
+   notice:'3 uker',workloadMax:'100%',seniority:'Mid–Senior'},
+  {t:'Data Engineer',yrs:8,city:'Oslo',wk:3,rate:'1050–1200',mode:'Remote',
+   skills:['Python','Kafka','Spark','Snowflake','dbt','Airflow'],
+   industries:['Finans','Energi','Retail'],languages:['Norsk (morsmål)','Engelsk (flytende)','Svensk'],
+   certs:['SnowPro Core','Databricks Certified Data Engineer'],
+   bio:'Bygger pålitelige datapipelines og analyseplattformer. Bro mellom rådata og beslutninger.',
+   highlights:['Bygde sanntids datastrøm på Kafka + Spark (2 mrd hendelser/døgn)','Kuttet rapporteringstid fra dager til minutter','Innførte data-kontrakter og kvalitetstester'],
+   notice:'4 uker',workloadMax:'80%',seniority:'Senior'},
+  {t:'Security Architect',yrs:12,city:'Trondheim',wk:4,rate:'1300–1500',mode:'Hybrid',
+   skills:['ISO 27001','Threat Modeling','Cloud Security','IAM','Zero Trust','Kryptografi'],
+   industries:['Bank','Offentlig','Helse'],languages:['Norsk (morsmål)','Engelsk (flytende)'],
+   certs:['CISSP','AWS Security — Specialty','ISO 27001 Lead Implementer'],
+   bio:'Sikkerhetsarkitekt som gjør compliance til konkurransefortrinn. Kobler risiko til forretning uten å bremse leveranse.',
+   highlights:['Ledet ISO 27001-sertifisering for fintech (godkjent på første forsøk)','Etablerte Zero Trust-arkitektur i skyen','Reduserte kritiske sårbarheter 90% på 6 mnd'],
+   notice:'6 uker',workloadMax:'100%',seniority:'Principal'},
+  {t:'Senior Frontend Engineer',yrs:7,city:'Oslo',wk:2,rate:'950–1050',mode:'Hybrid',
+   skills:['React','TypeScript','Design Systems','a11y','Next.js','Performance'],
+   industries:['Media','SaaS','Offentlig'],languages:['Norsk (morsmål)','Engelsk (flytende)'],
+   certs:['Google UX Design Professional'],
+   bio:'Frontend-spesialist med øye for detaljer, ytelse og universell utforming. Løfter både produkt og team.',
+   highlights:['Bygde WCAG-kompatibelt designsystem for offentlig sektor','Halverte First Contentful Paint på hovedprodukt','Innførte visuell regresjonstesting'],
+   notice:'2 uker',workloadMax:'100%',seniority:'Senior'},
 ];
 const SKILL_HINTS=['java','spring','kubernetes','kafka','aws','terraform','go','typescript','react','node','postgres','python','spark','snowflake','iso27001','security','cloud','iam','design'];
 
@@ -289,44 +325,110 @@ function Matchcard({need}){
   const [revealed,setRevealed]=useState(false);
   const {p,pct,wanted}=bestMatch(need);
   useEffect(()=>{const t=setTimeout(()=>setRevealed(true),400);return()=>clearTimeout(t);},[]);
+  const reshuffle=()=>{ setRevealed(false); setTimeout(()=>setRevealed(true),350); };
+  const isHit=s=>wanted.some(w=>s.toLowerCase().includes(w)||w.includes(s.toLowerCase()));
+  const matchedCount=p?p.skills.filter(isHit).length:0;
+
+  if(!revealed) return (
+    <div className="h-full grid place-items-center p-6">
+      <div className="text-center">
+        <div className="w-16 h-16 rounded-full border-4 border-sea/20 border-t-sea mx-auto animate-spin" style={{animationDuration:'0.8s'}}/>
+        <p className="font-grotesk text-slate text-sm mt-4">Matching your need against the bench…</p>
+      </div>
+    </div>
+  );
+
   return (
-    <div className="h-full scroll overflow-y-auto grid place-items-center p-6">
-      <div className="w-full max-w-md">
-        <div className="text-center mb-4">
-          <div className="font-grotesk text-[11px] tracking-[0.16em] uppercase text-slate">Instant match</div>
-          <p className="font-grotesk text-sm text-slate mt-1">Anonymous profile from our bench, matched to your need in real time.</p>
+    <div className="h-full scroll overflow-y-auto">
+      <div className="max-w-5xl mx-auto px-5 sm:px-8 py-6">
+        <div className="flex items-end justify-between gap-4 mb-4">
+          <div>
+            <div className="font-grotesk text-[11px] tracking-[0.16em] uppercase text-slate">Instant match</div>
+            <h2 className="font-grotesk text-xl sm:text-2xl font-600 leading-tight">Your strongest profile, right now.</h2>
+            <p className="font-grotesk text-sm text-slate mt-1">Anonymous consultant from our bench, matched live to your requirement.</p>
+          </div>
+          <button onClick={reshuffle} className="shrink-0 font-grotesk text-sm font-600 text-ink bg-black/5 hover:bg-black/10 rounded-lg px-4 py-2.5">↻ Reshuffle</button>
         </div>
-        {!revealed
-          ? <div className="rounded-2xl border border-black/10 bg-black/[.03] h-72 grid place-items-center"><span className="font-grotesk text-slate text-sm">Matching…</span></div>
-          : (
-          <div className="cardflip rounded-2xl border border-black/10 bg-white shadow-lg overflow-hidden">
-            <div className="bg-ink text-paper px-6 py-5 flex items-center gap-4">
-              <div className="w-14 h-14 rounded-full bg-sea grid place-items-center text-xl font-700 font-grotesk">?</div>
-              <div>
-                <div className="font-grotesk text-lg font-600 leading-tight">{p.t}</div>
-                <div className="font-grotesk text-[12px] text-paper/70">{p.yrs} yrs · {p.city} · {p.mode} · available in ~{p.wk} wk</div>
-              </div>
-              <div className="ml-auto text-right">
-                <div className="font-grotesk text-2xl font-700 text-amber leading-none">{pct}%</div>
-                <div className="font-grotesk text-[10px] text-paper/60 uppercase tracking-wide">match</div>
+
+        <div className="cardflip rounded-2xl border border-black/10 bg-white shadow-lg overflow-hidden">
+          {/* header band */}
+          <div className="bg-ink text-paper px-6 sm:px-8 py-6 flex flex-col sm:flex-row sm:items-center gap-5">
+            <div className="w-20 h-20 rounded-2xl bg-sea grid place-items-center text-3xl font-700 font-grotesk shrink-0">?</div>
+            <div className="min-w-0">
+              <div className="font-grotesk text-2xl font-600 leading-tight">{p.t}</div>
+              <div className="font-grotesk text-[13px] text-paper/70 mt-1">{p.seniority} · {p.yrs} years' experience · {p.city} · {p.mode}</div>
+              <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 font-grotesk text-[12px] text-paper/60">
+                <span>◷ Available: <span className="text-paper/90">{p.notice}</span></span>
+                <span>◵ Up to <span className="text-paper/90">{p.workloadMax}</span></span>
+                <span>◷ Onboard in ~{p.wk} wk</span>
               </div>
             </div>
-            <div className="px-6 py-5">
-              <div className="font-grotesk text-[11px] tracking-[0.14em] uppercase text-slate mb-2">Core skills</div>
-              <div className="flex flex-wrap gap-2 mb-4">
-                {p.skills.map(s=>{const hit=wanted.some(w=>s.toLowerCase().includes(w)||w.includes(s.toLowerCase()));return <span key={s} className={"font-grotesk text-[12.5px] font-600 rounded-full px-3 py-1 "+(hit?'bg-sea text-white':'bg-black/5 text-ink')}>{s}</span>;})}
-              </div>
-              <div className="font-grotesk text-[11px] tracking-[0.14em] uppercase text-slate mb-1">Indicative rate</div>
-              <div className="font-grotesk text-sm text-ink mb-4">€{p.rate} / day <span className="text-slate">· indicative</span></div>
-              <div className="flex gap-2">
-                <button onClick={()=>alert('Stub: a real request would notify a consultant partner to unlock this profile.')} className="flex-1 font-grotesk text-sm font-600 text-white bg-sea rounded-lg px-4 py-2.5 hover:brightness-110">Request this profile</button>
-                <button onClick={()=>setRevealed(false)||setTimeout(()=>setRevealed(true),350)} className="font-grotesk text-sm font-600 text-ink bg-black/5 hover:bg-black/10 rounded-lg px-4 py-2.5">Reshuffle</button>
-              </div>
-              <p className="font-grotesk text-[11px] text-slate mt-3">Identity stays hidden until you and the consultant both agree to connect.</p>
+            <div className="sm:ml-auto text-center sm:text-right shrink-0">
+              <div className="font-grotesk text-4xl font-700 text-amber leading-none">{pct}%</div>
+              <div className="font-grotesk text-[10px] text-paper/60 uppercase tracking-wide mt-1">match score</div>
+              <div className="font-grotesk text-[11px] text-paper/70 mt-1">{matchedCount} of your skills</div>
             </div>
           </div>
-        )}
+
+          {/* body — rich, two-column on wide */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-0 divide-y lg:divide-y-0 lg:divide-x divide-black/10">
+            {/* left 2/3 */}
+            <div className="lg:col-span-2 p-6 sm:p-8 space-y-6">
+              <div>
+                <div className="font-grotesk text-[11px] tracking-[0.14em] uppercase text-slate mb-2">Profile summary</div>
+                <p className="font-serif text-[17px] leading-relaxed text-ink">{p.bio}</p>
+              </div>
+              <div>
+                <div className="font-grotesk text-[11px] tracking-[0.14em] uppercase text-slate mb-2">Core skills <span className="text-sea normal-case tracking-normal">· highlighted = matches your need</span></div>
+                <div className="flex flex-wrap gap-2">
+                  {p.skills.map(sk=>(
+                    <span key={sk} className={"font-grotesk text-[13px] font-600 rounded-full px-3.5 py-1.5 "+(isHit(sk)?'bg-sea text-white':'bg-black/5 text-ink')}>{isHit(sk)&&'✓ '}{sk}</span>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <div className="font-grotesk text-[11px] tracking-[0.14em] uppercase text-slate mb-2">Selected highlights</div>
+                <ul className="space-y-2">
+                  {p.highlights.map((h,i)=>(
+                    <li key={i} className="flex gap-2.5 font-grotesk text-[14px] text-ink leading-snug">
+                      <span className="text-sea mt-[3px] shrink-0"><Check/></span><span>{h}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+            {/* right 1/3 — facts */}
+            <div className="p-6 sm:p-8 space-y-5 bg-black/[.02]">
+              <Fact label="Industries" items={p.industries}/>
+              <Fact label="Languages" items={p.languages}/>
+              <Fact label="Certifications" items={p.certs}/>
+              <div>
+                <div className="font-grotesk text-[11px] tracking-[0.14em] uppercase text-slate mb-1">Indicative day rate</div>
+                <div className="font-grotesk text-lg font-600 text-ink">€{p.rate}<span className="font-400 text-slate text-sm"> / day</span></div>
+                <div className="font-grotesk text-[11px] text-slate">Indicative — confirmed with the shortlist.</div>
+              </div>
+            </div>
+          </div>
+
+          {/* footer actions */}
+          <div className="border-t border-black/10 px-6 sm:px-8 py-4 flex flex-col sm:flex-row gap-3 sm:items-center">
+            <button onClick={()=>alert('Stub: a real request would notify a consultant partner to unlock this profile and arrange an intro.')} className="font-grotesk text-sm font-600 text-white bg-sea rounded-lg px-5 py-2.5 hover:brightness-110">Request this profile</button>
+            <button onClick={reshuffle} className="font-grotesk text-sm font-600 text-ink bg-black/5 hover:bg-black/10 rounded-lg px-5 py-2.5">See another match</button>
+            <p className="font-grotesk text-[12px] text-slate sm:ml-auto">🔒 Identity stays hidden until you both agree to connect.</p>
+          </div>
+        </div>
       </div>
+    </div>
+  );
+}
+
+function Fact({label,items}){
+  return (
+    <div>
+      <div className="font-grotesk text-[11px] tracking-[0.14em] uppercase text-slate mb-2">{label}</div>
+      <ul className="space-y-1.5">
+        {items.map((it,i)=>(<li key={i} className="font-grotesk text-[13.5px] text-ink leading-snug flex gap-2"><span className="text-slate">·</span><span>{it}</span></li>))}
+      </ul>
     </div>
   );
 }
