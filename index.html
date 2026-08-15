@@ -40,6 +40,9 @@
 
 <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
 <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.0.379/pdf.min.mjs" type="module"></script>
+<script>window.pdfjsLibReady=(async()=>{ try{ const m=await import('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.0.379/pdf.min.mjs'); m.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.0.379/pdf.worker.min.mjs'; window.pdfjsLib=m; return m; }catch(e){ console.warn('pdf.js load failed',e); return null; } })();</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
 <script src="https://unpkg.com/@babel/standalone@7.25.6/babel.min.js"></script>
 <script type="text/babel" data-presets="react">
 const { useState, useRef, useEffect, useCallback } = React;
@@ -173,29 +176,52 @@ function App(){
   },[agentTurn]);
 
   // document drop → parse text client-side, merge into doc
+  const mergeText=useCallback((entry,f,raw)=>{
+    const text=clean(raw).slice(0,4000);
+    if(text){ insertSentence(text); }
+    setParsed(p=>p.map(x=>x===entry?{...x,status:'merged',chars:raw.length}:x));
+    setMsgs(m=>[...m,{who:'agent', text:`Parsed “${f.name}” (${raw.length.toLocaleString()} chars) and merged the relevant text. Re-checking coverage…`}]);
+    setTimeout(runDetect,120);
+  },[insertSentence,runDetect]);
+
+  const failFile=useCallback((entry,f,why)=>{
+    setParsed(p=>p.map(x=>x===entry?{...x,status:'stub'}:x));
+    setMsgs(m=>[...m,{who:'agent', text:`Couldn't parse “${f.name}” — ${why}`}]);
+  },[]);
+
   const handleFiles=useCallback((fileList)=>{
     const files=Array.from(fileList);
-    files.forEach(f=>{
-      const isText=/\.(txt|md|markdown|json|csv|log|rtf)$/i.test(f.name) || /text\//.test(f.type);
-      const entry={ name:f.name, size:f.size, status:isText?'parsing':'stub' };
+    files.forEach(async f=>{
+      const name=f.name.toLowerCase();
+      const isText=/\.(txt|md|markdown|json|csv|log|rtf)$/i.test(name) || /text\//.test(f.type);
+      const isPdf=/\.pdf$/i.test(name) || f.type==='application/pdf';
+      const isDocx=/\.docx$/i.test(name) || /wordprocessingml/.test(f.type);
+      const entry={ name:f.name, size:f.size, status:'parsing' };
       setParsed(p=>[entry,...p]);
-      if(isText){
-        const rd=new FileReader();
-        rd.onload=()=>{
-          const raw=String(rd.result||'');
-          const text=clean(raw).slice(0,1200);
-          if(text){ insertSentence(text); }
-          setParsed(p=>p.map(x=>x===entry?{...x,status:'merged',chars:raw.length}:x));
-          setMsgs(m=>[...m,{who:'agent', text:`Parsed “${f.name}” and merged its content. Re-checking coverage…`}]);
-          setTimeout(runDetect,120);
-        };
-        rd.readAsText(f);
-      } else {
-        // binary (pdf/docx) — real extraction needs a server/lib; mark as stub honestly
-        setMsgs(m=>[...m,{who:'agent', text:`Received “${f.name}”. Binary parsing (PDF/DOCX) is stubbed on this static build — text files parse for real.`}]);
-      }
+      try{
+        if(isText){
+          const raw=await f.text();
+          mergeText(entry,f,raw);
+        } else if(isDocx){
+          if(!window.mammoth){ failFile(entry,f,'DOCX parser still loading — try again in a moment.'); return; }
+          const buf=await f.arrayBuffer();
+          const res=await window.mammoth.extractRawText({arrayBuffer:buf});
+          mergeText(entry,f,res&&res.value?res.value:'');
+        } else if(isPdf){
+          const lib=await (window.pdfjsLibReady||Promise.resolve(window.pdfjsLib));
+          if(!lib){ failFile(entry,f,'PDF parser failed to load.'); return; }
+          const buf=await f.arrayBuffer();
+          const pdf=await lib.getDocument({data:buf}).promise;
+          let out='';
+          const maxPages=Math.min(pdf.numPages,15);
+          for(let i=1;i<=maxPages;i++){ const pg=await pdf.getPage(i); const tc=await pg.getTextContent(); out+=tc.items.map(it=>it.str).join(' ')+'\n'; }
+          mergeText(entry,f,out);
+        } else {
+          failFile(entry,f,'unsupported type. Try PDF, DOCX, or a text file.');
+        }
+      }catch(err){ failFile(entry,f,(err&&err.message)||'parse error'); }
     });
-  },[insertSentence,runDetect]);
+  },[mergeText,failFile]);
 
   const merged=CHECKS.map(c=>({...c,...(results[c.key]||{covered:false,value:null})}));
   const covered=merged.filter(c=>c.covered), gaps=merged.filter(c=>!c.covered);
@@ -296,12 +322,24 @@ function App(){
           onDragOver={e=>{e.preventDefault();}}
           onDragLeave={e=>{ if(e.target===e.currentTarget) setDrag(false); }}
           onDrop={e=>{ e.preventDefault(); setDrag(false); if(e.dataTransfer&&e.dataTransfer.files) handleFiles(e.dataTransfer.files); }}>
-          {drag && <div className="dropveil m-4"><div className="font-grotesk font-600 text-sea text-center"><div className="text-2xl mb-1">⤓</div>Drop to parse &amp; merge into the requirement</div></div>}
+          {drag && <div className="dropveil m-4"><div className="font-grotesk font-600 text-sea text-center"><div className="text-3xl mb-1">⤓</div>Drop to parse &amp; merge into the requirement<div className="font-400 text-[12px] text-sea/70 mt-1">PDF · DOCX · TXT</div></div></div>}
           <div className="scroll flex-1 overflow-y-auto">
             <div className="max-w-[66ch] mx-auto px-6 sm:px-9 py-7">
-              <div className="font-grotesk text-[11px] tracking-[0.16em] uppercase text-slate mb-3">The requirement</div>
+              <div className="flex items-center justify-between mb-3">
+                <div className="font-grotesk text-[11px] tracking-[0.16em] uppercase text-slate">The requirement</div>
+                <label className="font-grotesk text-[12px] font-600 text-sea hover:underline cursor-pointer flex items-center gap-1.5">
+                  <span aria-hidden="true">⤓</span> Drop or upload a job spec
+                  <input type="file" multiple accept=".pdf,.docx,.txt,.md,.csv,.rtf" hidden
+                    onChange={e=>{ if(e.target.files&&e.target.files.length) handleFiles(e.target.files); e.target.value=''; }}/>
+                </label>
+              </div>
               <div ref={docRef} className="doc" contentEditable suppressContentEditableWarning spellCheck={false}
-                data-ph="Start talking, type, or drop a document. Fragments are fine." onInput={schedule} />
+                data-ph="Start talking, type, or drop a job spec (PDF / DOCX / TXT). Fragments are fine." onInput={schedule} />
+              {/* persistent hint so users know parsing exists even with text present */}
+              <div className="mt-6 border border-dashed border-black/15 rounded-xl px-4 py-3 flex items-center gap-3 text-slate">
+                <span className="text-lg" aria-hidden="true">📄</span>
+                <span className="font-grotesk text-[12.5px] leading-snug">Have a job spec already? <span className="text-ink font-600">Drag a PDF, DOCX or text file anywhere here</span> — we'll extract the details and fill the gaps automatically.</span>
+              </div>
             </div>
           </div>
           {parsed.length>0 && (
