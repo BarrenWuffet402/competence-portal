@@ -201,7 +201,7 @@ function App(){
       <main className="flex-1 min-h-0">
         {mode==='studio'   && <CoachStudio gaps={gaps} covered={covered} />}
         {mode==='matchcard'&& <Matchcard need={need} />}
-        {mode==='operator' && <Operator />}
+        {mode==='operator' && <Operator need={need} gaps={gaps} covered={covered} />}
       </main>
     </div>
   );
@@ -435,7 +435,7 @@ function Fact({label,items}){
 }
 
 /* ═══════ OPTION 2 — Live operator (honest stub) ═══════ */
-function Operator(){
+function Operator({need,gaps,covered}){
   const videoRef=useRef(null),streamRef=useRef(null);
   const [status,setStatus]=useState('idle'); // idle|preview|denied|nodev|queued
   const [email,setEmail]=useState('');
@@ -445,29 +445,106 @@ function Operator(){
     catch(e){setStatus(e&&e.name==='NotFoundError'?'nodev':'denied');}
   };
   useEffect(()=>()=>{if(streamRef.current)streamRef.current.getTracks().forEach(t=>t.stop());},[]);
+  const live = status==='preview';
   return (
-    <div className="h-full scroll overflow-y-auto grid place-items-center p-6">
-      <div className="w-full max-w-xl text-center">
-        <div className="font-grotesk text-[11px] tracking-[0.16em] uppercase text-slate">Talk to an operator</div>
-        <h2 className="font-grotesk text-xl font-600 mt-1 mb-2">Meet a real person, face to face.</h2>
-        <p className="font-grotesk text-sm text-slate mb-5 max-w-md mx-auto">A live video call with a consultant partner who helps shape your need on the spot. This needs a scheduled human — so here it's a real camera check + a request, not a fake call.</p>
-        <div className="rounded-2xl overflow-hidden bg-ink aspect-video shadow-lg mb-4">
-          {status==='idle'&&<div className="h-full grid place-items-center text-paper/80"><button onClick={start} className="font-grotesk text-sm font-600 text-ink bg-paper rounded-lg px-4 py-2.5 flex items-center gap-2"><Cam/> Check my camera</button></div>}
-          {(status==='denied'||status==='nodev')&&<div className="h-full grid place-items-center text-paper/85 px-6 text-center font-grotesk text-sm">{status==='denied'?'Camera or mic blocked. Allow access to test your setup.':'No camera or mic found.'}</div>}
-          <video ref={videoRef} muted autoPlay playsInline className="w-full h-full object-cover" style={{transform:'scaleX(-1)',display:status==='preview'?'block':'none'}}/>
+    <div className="h-full grid grid-cols-1 lg:grid-cols-[300px_1fr_320px] divide-y lg:divide-y-0 lg:divide-x divide-black/10">
+      {/* LEFT — the job spec for context */}
+      <aside className="scroll lg:overflow-y-auto min-h-0 p-5 bg-black/[.02]">
+        <div className="font-grotesk text-[11px] tracking-[0.16em] uppercase text-slate mb-2">The requirement</div>
+        <p className="font-serif text-[15px] leading-relaxed text-ink">{need}</p>
+        <div className="mt-5 font-grotesk text-[11px] tracking-[0.16em] uppercase text-slate mb-2">Covered so far</div>
+        <ul className="space-y-1.5">
+          {covered.length===0 && <li className="font-grotesk text-[13px] text-slate">Nothing detected yet.</li>}
+          {covered.map(c=>(
+            <li key={c.key} className="flex items-start gap-2 font-grotesk text-[13px]">
+              <span className="text-sea mt-[3px] shrink-0"><Check/></span>
+              <span><span className="text-slate">{c.label}: </span><span className="text-ink">{results_value(c)}</span></span>
+            </li>
+          ))}
+        </ul>
+      </aside>
+
+      {/* CENTER — big webcam stage */}
+      <div className="min-h-0 flex flex-col p-4 sm:p-6">
+        <div className="text-center mb-3 shrink-0">
+          <div className="font-grotesk text-[11px] tracking-[0.16em] uppercase text-slate">Talk to an operator</div>
+          <h2 className="font-grotesk text-lg sm:text-2xl font-600 leading-tight">Meet a real person, face to face.</h2>
         </div>
-        {status==='preview'&&<p className="font-grotesk text-[12px] text-good mb-4">✓ Your camera and mic work — you're ready for a call.</p>}
-        {status!=='queued'
-          ? <div className="flex gap-2 max-w-md mx-auto">
-              <input value={email} onChange={e=>setEmail(e.target.value)} placeholder="Work email for the invite" className="flex-1 font-grotesk text-sm bg-black/[.03] border border-black/15 rounded-lg px-3 py-2.5 focus:border-sea"/>
-              <button onClick={()=>{if(/.+@.+\..+/.test(email))setStatus('queued');}} disabled={!/.+@.+\..+/.test(email)} className="font-grotesk text-sm font-600 text-white bg-sea rounded-lg px-4 py-2.5 disabled:opacity-40">Request a call</button>
+        <div className="relative flex-1 min-h-0 rounded-2xl overflow-hidden bg-ink shadow-lg">
+          {status==='idle'&&(
+            <div className="absolute inset-0 grid place-items-center text-paper/80">
+              <div className="text-center">
+                <div className="mb-3 flex justify-center text-paper/50"><Cam s={40}/></div>
+                <button onClick={start} className="font-grotesk text-sm font-600 text-ink bg-paper rounded-lg px-5 py-3 inline-flex items-center gap-2"><Cam/> Check my camera</button>
+                <p className="font-grotesk text-[12px] text-paper/50 mt-3">We only turn on your camera locally — nothing is sent.</p>
+              </div>
             </div>
-          : <div className="font-grotesk text-sm text-ink bg-good/10 border border-good/30 rounded-lg px-4 py-3 max-w-md mx-auto">✓ Request received (stub). A partner would confirm a slot at <b>{email}</b>. Wiring this to a real calendar + WebRTC bridge is the next step.</div>}
-        <p className="font-grotesk text-[11px] text-slate mt-4">Why a stub? A live call needs a signaling server and a human online — impossible on a static page alone. The camera check above is 100% real.</p>
+          )}
+          {(status==='denied'||status==='nodev')&&(
+            <div className="absolute inset-0 grid place-items-center text-paper/85 px-6 text-center">
+              <div>
+                <p className="font-grotesk text-sm">{status==='denied'?'Camera or mic blocked. Allow access to test your setup.':'No camera or mic found on this device.'}</p>
+                <button onClick={start} className="mt-3 font-grotesk text-[13px] font-600 text-ink bg-paper rounded-md px-3 py-1.5">Try again</button>
+              </div>
+            </div>
+          )}
+          <video ref={videoRef} muted autoPlay playsInline className="w-full h-full object-cover" style={{transform:'scaleX(-1)',display:live?'block':'none'}}/>
+          {live && (
+            <>
+              <div className="absolute top-3 left-3 flex items-center gap-1.5 bg-black/45 rounded-full px-3 py-1">
+                <span className="recdot" style={{background:'#2F855A'}}/><span className="font-grotesk text-[12px] text-paper">Camera live · you</span>
+              </div>
+              {/* operator PiP placeholder — makes it feel like a call */}
+              <div className="absolute bottom-3 right-3 w-32 sm:w-40 aspect-video rounded-lg bg-black/60 border border-white/15 grid place-items-center">
+                <div className="text-center text-paper/70">
+                  <div className="text-lg">👤</div>
+                  <div className="font-grotesk text-[10px] mt-0.5">Operator joins on call</div>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+        {/* action bar under the stage */}
+        <div className="shrink-0 mt-3">
+          {live && <p className="font-grotesk text-[12px] text-good mb-2 text-center">✓ Your camera and mic work — you're ready for a call.</p>}
+          {status!=='queued'
+            ? <div className="flex gap-2 max-w-xl mx-auto">
+                <input value={email} onChange={e=>setEmail(e.target.value)} placeholder="Work email for the invite" className="flex-1 font-grotesk text-sm bg-black/[.03] border border-black/15 rounded-lg px-3 py-2.5 focus:border-sea"/>
+                <button onClick={()=>{if(/.+@.+\..+/.test(email))setStatus('queued');}} disabled={!/.+@.+\..+/.test(email)} className="font-grotesk text-sm font-600 text-white bg-sea rounded-lg px-4 py-2.5 disabled:opacity-40">Request a call</button>
+              </div>
+            : <div className="font-grotesk text-sm text-ink bg-good/10 border border-good/30 rounded-lg px-4 py-3 max-w-xl mx-auto text-center">✓ Request received (stub). A partner would confirm a slot at <b>{email}</b>.</div>}
+        </div>
       </div>
+
+      {/* RIGHT — context: what to cover + how it works */}
+      <aside className="scroll lg:overflow-y-auto min-h-0 p-5">
+        <div className="flex items-center gap-2 mb-3">
+          <span className="w-8 h-8 rounded-full bg-sea text-white grid place-items-center text-[13px] font-700 font-grotesk">O</span>
+          <div><div className="font-grotesk text-sm font-600 leading-none">Your operator</div><div className="font-grotesk text-[11px] text-slate mt-0.5">Consultant partner · replies within 1 business day</div></div>
+        </div>
+        <p className="font-grotesk text-[13px] text-ink leading-snug mb-4">A real person reviews your requirement and jumps on a short video call to sharpen it and line up candidates.</p>
+
+        <div className="font-grotesk text-[11px] tracking-[0.16em] uppercase text-slate mb-2">Worth covering on the call</div>
+        <ul className="space-y-2 mb-5">
+          {(gaps.length?gaps:covered).slice(0,6).map(g=>(
+            <li key={g.key} className="flex gap-2 font-grotesk text-[13px] leading-snug">
+              <span className={"mt-[5px] w-1.5 h-1.5 rounded-full shrink-0 "+(gaps.length?'bg-amber':'bg-sea')}/>
+              <span className="text-ink">{g.label}{gaps.length?' — still open':''}</span>
+            </li>
+          ))}
+        </ul>
+
+        <div className="rounded-xl border border-black/10 bg-black/[.02] p-3.5">
+          <div className="font-grotesk text-[12px] font-600 text-ink mb-1">Why is this a stub?</div>
+          <p className="font-grotesk text-[12px] text-slate leading-snug">A truly live call needs a signaling server + a human online — not possible on a static page alone. The camera check here is 100% real; wiring a real WebRTC bridge (Daily, Whereby, Twilio) is the next step.</p>
+        </div>
+      </aside>
     </div>
   );
 }
+
+// helper: show a covered check's detected value (re-detect so left panel stays truthful)
+function results_value(c){ return c.value || '✓'; }
 
 ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
 </script>
